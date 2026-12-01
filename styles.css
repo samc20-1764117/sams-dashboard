@@ -2288,3 +2288,5 @@ body.theme-modern.dark .cat-sel-trigger span:last-child{background-image:url("da
 #flGuide .flg-edit{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-bottom:10px}
 #flGuide label{display:flex;flex-direction:column;gap:2px;font-size:10px;color:var(--muted)}
 #flGuide input{font:inherit;font-size:12px;padding:4px 6px;border:1px solid var(--border,rgba(0,0,0,.2));border-radius:6px;background:transparent;color:var(--text);min-width:0}
+
+.mcell.paste-tgt{outline:1.5px dashed var(--accent);outline-offset:-2px}

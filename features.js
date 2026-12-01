@@ -7657,6 +7657,7 @@ document.addEventListener('keydown',async e=>{
         save();renderRecOv();renderWeeklyPage();renderToday();renderWkSummary();renderWkCal();
         const payload={name:dupName,is_weekly_reset:t.is_weekly_reset||false,cadence:t.cadence||'weekly',starting_date:todayDs};
         if(t.appears_on_date)payload.appears_on_date=t.appears_on_date;
+        if(t.notes)payload.notes=t.notes;
         if(t.repeat_date)payload.repeat_date=t.repeat_date;
                       const sv=await sbReq('POST','wr_recurring_rules',payload);
         if(sv&&sv[0]){const idx=st.recurring.findIndex(x=>x.id===tempId);if(idx>-1)st.recurring[idx]={...sv[0],_doneByWk:{},_done:false,_dateOverrides:{}};}
@@ -7671,12 +7672,12 @@ document.addEventListener('keydown',async e=>{
       } else {
         const dates=(activePg==='overview'&&Array.isArray(_pasteColDates)&&_pasteColDates.length)?_pasteColDates:[t.due_date];
         for(const pasteDate of dates){
-          const dup={id:'l-'+Date.now()+Math.random(),name:t.name,category:t.category,due_date:pasteDate,done:false,important:t.important||false};
-          st.tasks.push(dup);renderAll();
+          const dup={id:'l-'+Date.now()+Math.random(),name:t.name,category:t.category,due_date:pasteDate,done:false,important:t.important||false,notes:t.notes||null};
+          st.tasks.push(dup);renderAll();if(typeof renderMoCal==='function')renderMoCal();
           let pasteServerId=null;
           pushUndo(()=>{const rid=pasteServerId||dup.id;st.tasks=st.tasks.filter(x=>String(x.id)!==String(rid));renderAll();if(pasteServerId)sbReq('DELETE','tasks',null,`?id=eq.${pasteServerId}`);},'Pasted task');
-          const sv=await sbReq('POST','tasks',{name:dup.name,category:dup.category,due_date:dup.due_date,done:false,important:dup.important});
-          if(sv&&sv[0]){const i=st.tasks.findIndex(x=>x.id===dup.id);if(i>-1){st.tasks[i]=sv[0];}pasteServerId=String(sv[0].id);save();renderAll();}
+          const sv=await sbReq('POST','tasks',{name:dup.name,category:dup.category,due_date:dup.due_date,done:false,important:dup.important,notes:dup.notes});
+          if(sv&&sv[0]){const i=st.tasks.findIndex(x=>x.id===dup.id);if(i>-1){st.tasks[i]=sv[0];}pasteServerId=String(sv[0].id);save();renderAll();if(typeof renderMoCal==='function')renderMoCal();}
         }
       }
     });

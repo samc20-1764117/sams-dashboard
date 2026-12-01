@@ -2232,6 +2232,8 @@ document.addEventListener('mouseup',()=>{
   if(!calDrag.active)return;
   const s=calDrag.startDs,e=calDrag.endDs,moved=calDrag.moved,_vw=calDrag.view;
   clearCalDrag();
+  // Plain click on a month cell = choose it as the paste target (mirrors weekly-cal column click)
+  if(!moved&&s&&_vw==='mo'){_pasteColDates=[s];const _c=document.querySelector('#mCells .mcell[data-ds="'+s+'"]');if(_c){document.querySelectorAll('#mCells .mcell.paste-tgt').forEach(x=>x.classList.remove('paste-tgt'));_c.classList.add('paste-tgt');}}
   if(moved&&s){
     const start=s<=e?s:e,end=s<=e?e:s;
     // Month modal ('mo') ALWAYS creates a trip: its paste flow never reads _pasteColDates, so a stale
