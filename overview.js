@@ -2230,11 +2230,13 @@ document.addEventListener('mousemove',e=>{
 });
 document.addEventListener('mouseup',()=>{
   if(!calDrag.active)return;
-  const s=calDrag.startDs,e=calDrag.endDs,moved=calDrag.moved;
+  const s=calDrag.startDs,e=calDrag.endDs,moved=calDrag.moved,_vw=calDrag.view;
   clearCalDrag();
   if(moved&&s){
     const start=s<=e?s:e,end=s<=e?e:s;
-    if(typeof _copiedTasks!=='undefined'&&_copiedTasks.length>0){
+    // Month modal ('mo') ALWAYS creates a trip: its paste flow never reads _pasteColDates, so a stale
+    // copy buffer used to swallow the drag silently (no modal, no feedback). Only the week cal ('wkc') pastes.
+    if(_vw==='wkc'&&typeof _copiedTasks!=='undefined'&&_copiedTasks.length>0){
       // Build array of dates in the dragged range for paste
       const arr=[];
       let cur=new Date(start+'T00:00:00');
