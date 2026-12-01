@@ -1535,6 +1535,12 @@ function mkMCell(date,om,today,altMo){
     const travelAccentStyle=isTravel?`border-width:1px;border-color:${s.d};box-shadow:${isVisualFirst?`0 0 8px ${s.d}80,`:''}inset 0 1px 0 rgba(255,255,255,.4);`:'';
     chip.style.cssText=`background:${s.bg};color:${s.t};border-color:${s.b};cursor:${t.done?'default':isTravel?'pointer':'grab'};${t.done?'opacity:.25;text-decoration:line-through;':''}${isPast&&!(isTravel&&_dk())?'opacity:.35;':''}${travelAccentStyle}${travelSpanStyle}`;
     if(_ti>=_visN){chip.style.display='none';chip.dataset.moreHidden='1';}
+    // Notes/comment indicator (matches week cal): left accent border on real tasks with a note, hover tooltip via data-note.
+    {const _rn=!t._virtual&&t.notes&&!String(t.notes).startsWith('_vid:')&&String(t.notes).trim()||'';
+     const _rule=t._isWrRule&&typeof st!=='undefined'&&st.wrRules?st.wrRules.find(x=>String(x.id)===String(t._ruleId)):null;
+     const _nt=_rn||(t._virtual?(t._wkNote||(_rule&&_rule.notes&&_rule.notes.trim())||''):'');
+     if(_rn&&!isTravel)chip.style.borderLeft=`2px solid ${s.d||s.t}`;
+     if(_nt&&!isTravel)chip.dataset.note=_nt;}
     if(!t._virtual&&!t._type)chip.dataset.tid=String(t.id);
     else if(isTravel)chip.dataset.tid='tv-'+t._srcId;
     else if(t._type==='shop')chip.dataset.tid='shop-cal-'+t._shopId;
@@ -1590,7 +1596,16 @@ function mkMCell(date,om,today,altMo){
     chip.addEventListener('dragstart',e=>{e.stopPropagation();if(isTravel){dragId='travel::'+t._srcId+'::0';e.dataTransfer.effectAllowed='move';document.body.classList.add('body-dragging');}else{dStart(e,t.id);if(t._virtual&&t._recId&&!t._isWrec&&!t._isWrRule&&t.id!==undefined&&String(t.id).startsWith('rec-'))dragId='rec::'+t._recId+'::'+t.due_date+'::'+(t._wkKey||'');chip.style.opacity='.4';}});
     chip.addEventListener('dragend',()=>{document.body.classList.remove('body-dragging');if(isTravel){if(dragId&&dragId.startsWith('travel::'))dragId=null;}else chip.style.opacity='1';});
     chip.addEventListener('click',e=>{if(e.target.closest('.chip-del,.chk-wrap'))return;if(isTravel){e.stopPropagation();const tvSid='tv-'+t._srcId;selectedTasks.clear();selectedTasks.add(tvSid);lastSelectedId=tvSid;applySelHighlight();return;}const sid=chip.dataset.tid;if(!sid)return;selTask(e,sid);});
-    chip.addEventListener('dblclick',e=>{e.stopPropagation();if(isTravel){openTravelModal(t._srcId);}else if(t._type==='shop')tiDblShop(e,t._shopId);else if(t._type==='vid'){if(typeof openVidEdit==='function')openVidEdit(t._vidId);}else if(t._type==='pup'){openPupEditModal(t._skillId);}else if(!t._virtual)tiDbl(e,t.id);else tiDblRec(e,t._recId);});
+    // Draggable chips lose native dblclick whenever the 2nd press wiggles into a drag (grab-hand cursor).
+    // Detect the 2nd mousedown ourselves (<450ms, same chip), preventDefault to kill the drag, and open edit.
+    let _lastMd=0,_dblAt=0;
+    chip.addEventListener('mousedown',e=>{
+      if(e.button!==0||e.target.closest('.chip-del,.chk-wrap,button'))return;
+      const now=Date.now();
+      if(now-_lastMd<450){e.preventDefault();_lastMd=0;_dblAt=now;chip.dispatchEvent(new MouseEvent('dblclick',{bubbles:true,cancelable:true,clientX:e.clientX,clientY:e.clientY}));}
+      else _lastMd=now;
+    });
+    chip.addEventListener('dblclick',e=>{e.stopPropagation();if(e.isTrusted&&Date.now()-_dblAt<700)return;if(isTravel){openTravelModal(t._srcId);}else if(t._type==='shop')tiDblShop(e,t._shopId);else if(t._type==='vid'){if(typeof openVidEdit==='function')openVidEdit(t._vidId);}else if(t._type==='pup'){openPupEditModal(t._skillId);}else if(!t._virtual)tiDbl(e,t.id);else tiDblRec(e,t._recId);});
     chip.addEventListener('contextmenu',e=>{if(isTravel){e.preventDefault();e.stopPropagation();const tvSid='tv-'+t._srcId;selectedTasks.clear();selectedTasks.add(tvSid);lastSelectedId=tvSid;applySelHighlight();showCtx(e,null,false,null,null,null,t._srcId);}else if(t._type==='shop')showCtx(e,null,false,null,t._shopId);else if(t._isWrRule)showWrRuleCtx(e,String(t._ruleId),t._wkKey||getWkKey(wkOff));else if(t._isWrec||t._recId)showWrRuleCtx(e,String(t._recId),t._wkKey||getWkKey(wkOff));else if(!t._virtual)showCtx(e,t.id);});
     body.appendChild(chip);
   });
