@@ -3028,6 +3028,7 @@ function _finRenderPersonal(accs,vtiAcc,currentVal,netWorth,totalAll){
 
   let html=`<div class="card fin-card fin-personal-card" style="position:relative" ondblclick="if(!event.target.closest('button')&&!event.target.closest('.fin-legend-row')&&!event.target.closest('.fin-donut-wrap'))addFinRow('account')">
     <button class="fin-add-btn" onclick="addFinRow('account')" style="font-size:16px;padding:0 4px;line-height:1;position:absolute;top:12px;right:16px;z-index:1">+</button>
+    <button class="fin-add-btn" onclick="openSalaryHistory()" title="Salary history (private)" style="font-size:10px;padding:1px 6px;line-height:1.3;position:absolute;top:13px;right:40px;z-index:1">🔒 Salary</button>
     <div class="fin-hero">
       `;
   // Donut in hero row (right of KPIs)
@@ -9242,3 +9243,55 @@ async function _flEditSave(){
 
 // Remember which instance of a recurring chip was clicked last (shared-sid chips, e.g. HEB carried across weeks).
 document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest('.chip[data-wkkey]');window._lastChipClick=c?{sid:c.dataset.tid,wk:c.dataset.wkkey}:null;},true);
+
+
+// ── Salary history (CONFIDENTIAL) ────────────────────────────────────────────
+// Privacy rules: data lives ONLY in this closure/DOM while the modal is open. Never put it in `st`,
+// localStorage, syncAll, undo snapshots, console logs or backup.js. Table is owner-only RLS (migration 021).
+let _salRows=null,_salShow=false;
+function _salClose(){const m=document.getElementById('salaryModal');if(m)m.remove();_salRows=null;_salShow=false;document.removeEventListener('keydown',_salKey,true);}
+function _salKey(e){if(e.key==='Escape'){e.stopPropagation();_salClose();}}
+async function openSalaryHistory(){
+  _salClose();
+  const m=document.createElement('div');m.id='salaryModal';m.className='overlay open';
+  m.addEventListener('mousedown',e=>{if(e.target===m)_salClose();});
+  m.innerHTML='<div class="modal" style="max-width:640px;width:92vw"><div style="padding:18px;color:var(--muted)">Loading…</div></div>';
+  document.body.appendChild(m);document.addEventListener('keydown',_salKey,true);
+  const r=await sbReq('GET','salary_history',null,'?order=effective_date.desc&select=*');
+  if(!document.getElementById('salaryModal'))return;
+  if(r===null){_salClose();return;}
+  _salRows=r;_salRender();
+}
+function _salFmt(n){return n==null||n===''?'—':'$'+Number(n).toLocaleString('en-US',{maximumFractionDigits:0});}
+function _salRender(){
+  const m=document.getElementById('salaryModal');if(!m||!_salRows)return;
+  const blur=_salShow?'':'filter:blur(7px);user-select:none;';
+  const rows=_salRows.map((r,i)=>{
+    const prev=_salRows[i+1];const chg=prev&&prev.annual_salary?((r.annual_salary-prev.annual_salary)/prev.annual_salary*100):null;
+    return `<tr style="border-top:1px solid var(--border,rgba(0,0,0,.08))"><td style="padding:6px 4px;white-space:nowrap">${escHtml(r.effective_date||'')}</td>
+      <td style="padding:6px 4px;font-weight:600;${blur}">${_salFmt(r.annual_salary)}${chg!=null?` <span style="font-weight:500;font-size:10px;color:${chg>=0?'#16a34a':'#ef4444'}">${chg>=0?'+':''}${chg.toFixed(1)}%</span>`:''}</td>
+      <td style="padding:6px 4px;${blur}">${_salFmt(r.bonus)}</td>
+      <td style="padding:6px 4px;font-size:11px;color:var(--muted)">${escHtml([r.employer,r.title,r.notes].filter(Boolean).join(' · '))}</td>
+      <td style="padding:6px 0;text-align:right"><button class="btn btn-ghost btn-xs" onclick="_salDel(${Number(r.id)})">✕</button></td></tr>`;}).join('');
+  m.innerHTML=`<div class="modal" style="max-width:640px;width:92vw;max-height:86vh;overflow:auto">
+    <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><div style="font-weight:700;font-size:15px;flex:1">🔒 Salary history</div>
+      <button class="btn btn-ghost btn-xs" onclick="_salShow=!_salShow;_salRender()">${_salShow?'Hide':'Show'} amounts</button>
+      <button class="btn btn-ghost btn-xs" onclick="_salClose()">✕</button></div>
+    <table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="text-align:left;color:var(--muted);font-size:10px"><th>Effective</th><th>Salary</th><th>Bonus</th><th>Details</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="5" style="padding:14px;color:var(--muted)">No entries yet.</td></tr>'}</tbody></table>
+    <form onsubmit="event.preventDefault();_salAdd()" autocomplete="off" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:14px">
+      <input id="salDate" type="date" required><input id="salAmt" type="number" step="any" min="0" placeholder="Annual salary" required><input id="salBonus" type="number" step="any" min="0" placeholder="Bonus (optional)">
+      <input id="salEmp" placeholder="Employer" maxlength="120"><input id="salTitle" placeholder="Title" maxlength="120"><input id="salNotes" placeholder="Notes" maxlength="500">
+      <button class="btn btn-primary" type="submit" style="grid-column:1/-1">Add entry</button></form></div>`;
+}
+async function _salAdd(){
+  const g=id=>document.getElementById(id).value.trim();
+  const body={effective_date:g('salDate'),annual_salary:parseFloat(g('salAmt')),bonus:g('salBonus')===''?null:parseFloat(g('salBonus')),employer:g('salEmp')||null,title:g('salTitle')||null,notes:g('salNotes')||null};
+  if(!body.effective_date||isNaN(body.annual_salary))return;
+  const sv=await sbReq('POST','salary_history',body);
+  if(sv&&sv[0]&&_salRows){_salRows.push(sv[0]);_salRows.sort((a,b)=>String(b.effective_date).localeCompare(String(a.effective_date)));_salShow=true;_salRender();}
+}
+async function _salDel(id){
+  if(!confirm('Delete this salary entry? This cannot be undone.'))return;
+  const r=await sbReq('DELETE','salary_history',null,`?id=eq.${id}`);
+  if(r!==null&&_salRows){_salRows=_salRows.filter(x=>x.id!==id);_salRender();}
+}
