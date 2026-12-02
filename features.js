@@ -9302,7 +9302,8 @@ function _salChart(){
   // series
   const baseAt=t=>{let v=null;rows.forEach((r,i)=>{if(new Date(r.effective_date+'T00:00:00').getTime()<=t)v=i;});return v;};
   const real=[];
-  if(nowCpi){const cur=new Date(t0);cur.setDate(1);while(cur.getTime()<=t1){const ti=cur.getTime(),i=baseAt(ti);if(i!=null){const c=_salCpiAt(d2s(cur));if(c)real.push([ti,M[i].base*nowCpi/c]);}cur.setMonth(cur.getMonth()+1);}}
+  if(nowCpi){const cur=new Date(t0);cur.setDate(1);while(cur.getTime()<=t1){const ti=Math.max(cur.getTime(),t0),i=baseAt(ti);if(i!=null){const c=_salCpiAt(d2s(new Date(ti)));if(c)real.push([ti,M[i].base*nowCpi/c]);}cur.setMonth(cur.getMonth()+1);}
+    if(real.length===1)real.push([t1,real[0][1]]);}
   const vals=[...M.map(m=>m.total),...M.map(m=>m.base),...real.map(p=>p[1])];
   const maxV=Math.max(...vals)*1.06,minV=Math.min(...vals)*0.9;
   const Y=v=>T+(H-T-B)*(1-(v-minV)/Math.max(1,maxV-minV));
@@ -9318,7 +9319,7 @@ function _salChart(){
   svg+=`<path d="${step('base')}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
   rows.forEach((r,i)=>{const m=M[i];const tip=`${r.effective_date} · ${r.company}${r.role_title?' — '+r.role_title:''}\nBase ${_salMoney(m.base)} · Bonus ${_salMoney(m.bonus)}`+(m.pct!=null?`\nRaise ${(m.pct*100).toFixed(1)}%`+(m.infl!=null?` · Inflation ${(m.infl*100).toFixed(1)}% · Real ${(m.real*100).toFixed(1)}%`:''):'');
     svg+=`<circle cx="${X(new Date(r.effective_date+'T00:00:00').getTime())}" cy="${Y(m.base)}" r="3.5" fill="var(--accent)" stroke="#fff" stroke-width="1">${_salShow?`<title>${escHtml(tip)}</title>`:''}</circle>`;});
-  svg+=`</svg><div style="display:flex;gap:12px;font-size:9px;color:var(--muted);margin-top:2px;flex-wrap:wrap"><span><b style="color:var(--accent)">━</b> Base</span><span><b style="color:var(--accent)">┅</b> Base + bonus</span>${realPath?`<span><b style="color:#f59e0b">╍</b> Base in today's dollars</span>`:'<span>Inflation data unavailable</span>'}</div>`;
+  svg+=`</svg><div style="display:flex;gap:12px;font-size:9px;color:var(--muted);margin-top:2px;flex-wrap:wrap"><span><b style="color:var(--accent)">━</b> Base</span><span><b style="color:var(--accent)">┅</b> Base + bonus</span>${realPath?`<span><b style="color:#f59e0b">╍</b> Base in today's dollars</span>`:(_salCpi?'':'<span>Inflation data unavailable</span>')}</div>`;
   return svg;
 }
 // ── Salary history popup (mirrors Purchase History popup: open/close/Esc/outside-click/always-editable cells) ──
