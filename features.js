@@ -2958,7 +2958,9 @@ function renderFinancePage(){
   html+=_finRenderInvestments(purchases,totalBought,gain,gainPct,currentVal);
   html+=`</div>`;
   // Right column: Subscriptions (full height)
-  html+=`<div class="fin-right" style="position:relative">`;
+  html+=`<div class="fin-right" style="position:relative;gap:16px">`;
+  html+=`<div id="salCard" class="card fin-card fin-sal-card">${_salCardInner()}</div>`;
+  _salEnsure();
   html+=_finRenderSubs();
   html+=`</div>`;
   html+=`</div>`;
@@ -3028,7 +3030,6 @@ function _finRenderPersonal(accs,vtiAcc,currentVal,netWorth,totalAll){
 
   let html=`<div class="card fin-card fin-personal-card" style="position:relative" ondblclick="if(!event.target.closest('button')&&!event.target.closest('.fin-legend-row')&&!event.target.closest('.fin-donut-wrap'))addFinRow('account')">
     <button class="fin-add-btn" onclick="addFinRow('account')" style="font-size:16px;padding:0 4px;line-height:1;position:absolute;top:12px;right:16px;z-index:1">+</button>
-    <button class="fin-add-btn" onclick="openSalaryHistory()" title="Salary history (private)" style="font-size:10px;padding:1px 6px;line-height:1.3;position:absolute;top:13px;right:40px;z-index:1">🔒 Salary</button>
     <div class="fin-hero">
       `;
   // Donut in hero row (right of KPIs)
@@ -9246,52 +9247,122 @@ document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest
 
 
 // ── Salary history (CONFIDENTIAL) ────────────────────────────────────────────
-// Privacy rules: data lives ONLY in this closure/DOM while the modal is open. Never put it in `st`,
-// localStorage, syncAll, undo snapshots, console logs or backup.js. Table is owner-only RLS (migration 021).
-let _salRows=null,_salShow=false;
-function _salClose(){const m=document.getElementById('salaryModal');if(m)m.remove();_salRows=null;_salShow=false;document.removeEventListener('keydown',_salKey,true);}
-function _salKey(e){if(e.key==='Escape'){e.stopPropagation();_salClose();}}
+// Privacy rules: rows/CPI live ONLY in these module vars (memory) — NEVER in `st`, localStorage, syncAll,
+// client_kv, undo snapshots, console logs, or backup.js. Table `salary_history` = owner-only RLS (migration 021).
+// Stored: effective_date, company, role_title, base_salary, bonus, notes. EVERYTHING else (% raise, inflation,
+// real change) is computed here. CPI comes from /api/cpi (FRED CPIAUCSL, edge-cached 24h) — auto-updates monthly.
+let _salRows=null,_salLoading=false,_salCpi=null,_salShow=false,_salEditId=null,_salMgr=false;
+function _salWipe(){_salRows=null;_salCpi=null;_salShow=false;_salEditId=null;_salMgr=false;const m=document.getElementById('salaryModal');if(m)m.remove();}
+async function _salEnsure(){
+  if(_salRows!==null||_salLoading)return;
+  _salLoading=true;
+  try{
+    const [r,c]=await Promise.all([sbReqSilent('GET','salary_history',null,'?order=effective_date.asc&select=*'),
+      _salCpi?Promise.resolve(_salCpi):fetch('/api/cpi').then(x=>x.ok?x.json():null).catch(()=>null)]);
+    _salRows=Array.isArray(r)?r:[];_salCpi=c&&!c.error?c:null;
+  }finally{_salLoading=false;}
+  const el=document.getElementById('salCard');if(el)el.innerHTML=_salCardInner();
+  if(document.getElementById('salaryModal'))_salRenderMgr();
+}
+function _salCpiAt(ds){ // CPI for month of ds (clamped to latest available)
+  if(!_salCpi)return null;const k=(ds||'').slice(0,7);if(_salCpi[k])return _salCpi[k];
+  const ks=Object.keys(_salCpi).sort();if(k>ks[ks.length-1])return _salCpi[ks[ks.length-1]];
+  for(let i=ks.length-1;i>=0;i--)if(ks[i]<=k)return _salCpi[ks[i]];return null;
+}
+function _salMetrics(rows){ // rows ascending → per-row calc
+  const nowCpi=_salCpiAt(d2s(new Date()));
+  return rows.map((r,i)=>{
+    const prev=rows[i-1];const base=+r.base_salary,bonus=+(r.bonus||0);
+    const m={base,bonus,total:base+bonus,pct:null,pctTotal:null,infl:null,real:null,todayBase:null};
+    if(prev){const pb=+prev.base_salary;m.pct=pb?(base-pb)/pb:null;const pt=pb+(+(prev.bonus||0));m.pctTotal=pt?(m.total-pt)/pt:null;
+      const c0=_salCpiAt(prev.effective_date),c1=_salCpiAt(r.effective_date);
+      if(c0&&c1){m.infl=c1/c0-1;if(m.pct!=null)m.real=(1+m.pct)/(1+m.infl)-1;}}
+    const c=_salCpiAt(r.effective_date);if(c&&nowCpi)m.todayBase=base*nowCpi/c;
+    return m;});
+}
+const _salMoney=n=>n==null||isNaN(n)?'—':'$'+Math.round(n).toLocaleString('en-US');
+const _salPct=n=>n==null||isNaN(n)?'—':`<span style="color:${n>=0?'#16a34a':'#ef4444'}">${n>=0?'+':''}${(n*100).toFixed(1)}%</span>`;
+function _salCardInner(){
+  const mask=_salShow?'':'filter:blur(9px);user-select:none;pointer-events:none;';
+  const hdr=`<div class="fin-card-hdr"><div class="fin-card-title">🔒 Salary history</div><div style="display:flex;gap:6px">
+    <button class="fin-add-btn" onclick="_salShow=!_salShow;document.getElementById('salCard').innerHTML=_salCardInner()" title="${_salShow?'Hide':'Show'} amounts" style="font-size:11px;padding:0 6px">${_salShow?'Hide':'Show'}</button>
+    <button class="fin-add-btn" onclick="openSalaryHistory()" title="Add / edit entries" style="font-size:11px;padding:0 6px">Edit</button></div></div>`;
+  if(_salRows===null)return hdr+`<div style="padding:18px 16px;color:var(--muted);font-size:12px">Loading…</div>`;
+  if(!_salRows.length)return hdr+`<div style="padding:18px 16px;color:var(--muted);font-size:12px">No entries yet — click Edit to add your first job / raise.</div>`;
+  return hdr+`<div style="padding:0 12px 12px"><div style="${mask}">${_salChart()}</div></div>`;
+}
+function _salChart(){
+  const rows=_salRows,M=_salMetrics(rows);
+  const W=420,H=170,L=46,R=10,T=10,B=22;
+  const t0=new Date(rows[0].effective_date+'T00:00:00').getTime(),t1=Date.now();
+  const X=t=>L+(W-L-R)*((t-t0)/Math.max(1,t1-t0));
+  const nowCpi=_salCpiAt(d2s(new Date()));
+  // series
+  const baseAt=t=>{let v=null;rows.forEach((r,i)=>{if(new Date(r.effective_date+'T00:00:00').getTime()<=t)v=i;});return v;};
+  const real=[];
+  if(nowCpi){const cur=new Date(t0);cur.setDate(1);while(cur.getTime()<=t1){const ti=cur.getTime(),i=baseAt(ti);if(i!=null){const c=_salCpiAt(d2s(cur));if(c)real.push([ti,M[i].base*nowCpi/c]);}cur.setMonth(cur.getMonth()+1);}}
+  const vals=[...M.map(m=>m.total),...M.map(m=>m.base),...real.map(p=>p[1])];
+  const maxV=Math.max(...vals)*1.06,minV=Math.min(...vals)*0.9;
+  const Y=v=>T+(H-T-B)*(1-(v-minV)/Math.max(1,maxV-minV));
+  const step=key=>{let d='';rows.forEach((r,i)=>{const x=X(new Date(r.effective_date+'T00:00:00').getTime()),y=Y(M[i][key]);d+=(i?`L${x.toFixed(1)},${Y(M[i-1][key]).toFixed(1)} `:`M${x.toFixed(1)},${y.toFixed(1)} `)+`L${x.toFixed(1)},${y.toFixed(1)} `;});return d+`L${X(t1).toFixed(1)},${Y(M[M.length-1][key]).toFixed(1)}`;};
+  const realPath=real.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ');
+  const k=n=>'$'+Math.round(n/1000)+'k';
+  let svg=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;overflow:visible">`;
+  for(let g=0;g<=3;g++){const v=minV+(maxV-minV)*g/3,y=Y(v);svg+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="currentColor" opacity=".08"/><text x="${L-5}" y="${y+3}" text-anchor="end" font-size="8" fill="currentColor" opacity=".55">${k(v)}</text>`;}
+  const y0=new Date(t0).getFullYear(),y1=new Date(t1).getFullYear();const yStep=Math.max(1,Math.ceil((y1-y0)/6));
+  for(let y=y0+1;y<=y1;y+=yStep){const x=X(new Date(y,0,1).getTime());svg+=`<text x="${x}" y="${H-6}" text-anchor="middle" font-size="8" fill="currentColor" opacity=".55">${y}</text>`;}
+  if(realPath)svg+=`<path d="${realPath}" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 3"/>`;
+  svg+=`<path d="${step('total')}" fill="none" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="1 3" opacity=".8"/>`;
+  svg+=`<path d="${step('base')}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
+  rows.forEach((r,i)=>{const m=M[i];const tip=`${r.effective_date} · ${r.company} — ${r.role_title}\nBase ${_salMoney(m.base)} · Bonus ${_salMoney(m.bonus)}`+(m.pct!=null?`\nRaise ${(m.pct*100).toFixed(1)}%`+(m.infl!=null?` · Inflation ${(m.infl*100).toFixed(1)}% · Real ${(m.real*100).toFixed(1)}%`:''):'');
+    svg+=`<circle cx="${X(new Date(r.effective_date+'T00:00:00').getTime())}" cy="${Y(m.base)}" r="3.5" fill="var(--accent)" stroke="#fff" stroke-width="1"><title>${escHtml(tip)}</title></circle>`;});
+  svg+=`</svg><div style="display:flex;gap:12px;font-size:9px;color:var(--muted);margin-top:2px;flex-wrap:wrap"><span><b style="color:var(--accent)">━</b> Base</span><span><b style="color:var(--accent)">┅</b> Base + bonus</span>${realPath?`<span><b style="color:#f59e0b">╍</b> Base in today's dollars</span>`:'<span>Inflation data unavailable</span>'}</div>`;
+  return svg;
+}
 async function openSalaryHistory(){
-  _salClose();
-  const m=document.createElement('div');m.id='salaryModal';m.className='overlay open';
-  m.addEventListener('mousedown',e=>{if(e.target===m)_salClose();});
-  m.innerHTML='<div class="modal" style="max-width:640px;width:92vw"><div style="padding:18px;color:var(--muted)">Loading…</div></div>';
+  _salMgr=true;_salEditId=null;
+  let m=document.getElementById('salaryModal');if(m)m.remove();
+  m=document.createElement('div');m.id='salaryModal';m.className='overlay open';
+  m.addEventListener('mousedown',e=>{if(e.target===m)_salCloseMgr();});
   document.body.appendChild(m);document.addEventListener('keydown',_salKey,true);
-  const r=await sbReq('GET','salary_history',null,'?order=effective_date.desc&select=*');
-  if(!document.getElementById('salaryModal'))return;
-  if(r===null){_salClose();return;}
-  _salRows=r;_salRender();
+  if(_salRows===null)await _salEnsure();
+  _salRenderMgr();
 }
-function _salFmt(n){return n==null||n===''?'—':'$'+Number(n).toLocaleString('en-US',{maximumFractionDigits:0});}
-function _salRender(){
-  const m=document.getElementById('salaryModal');if(!m||!_salRows)return;
+function _salCloseMgr(){const m=document.getElementById('salaryModal');if(m)m.remove();_salMgr=false;_salEditId=null;document.removeEventListener('keydown',_salKey,true);}
+function _salKey(e){if(e.key==='Escape'){e.stopPropagation();_salCloseMgr();}}
+function _salRenderMgr(){
+  const m=document.getElementById('salaryModal');if(!m||_salRows===null)return;
+  const M=_salMetrics(_salRows);
   const blur=_salShow?'':'filter:blur(7px);user-select:none;';
-  const rows=_salRows.map((r,i)=>{
-    const prev=_salRows[i+1];const chg=prev&&prev.annual_salary?((r.annual_salary-prev.annual_salary)/prev.annual_salary*100):null;
-    return `<tr style="border-top:1px solid var(--border,rgba(0,0,0,.08))"><td style="padding:6px 4px;white-space:nowrap">${escHtml(r.effective_date||'')}</td>
-      <td style="padding:6px 4px;font-weight:600;${blur}">${_salFmt(r.annual_salary)}${chg!=null?` <span style="font-weight:500;font-size:10px;color:${chg>=0?'#16a34a':'#ef4444'}">${chg>=0?'+':''}${chg.toFixed(1)}%</span>`:''}</td>
-      <td style="padding:6px 4px;${blur}">${_salFmt(r.bonus)}</td>
-      <td style="padding:6px 4px;font-size:11px;color:var(--muted)">${escHtml([r.employer,r.title,r.notes].filter(Boolean).join(' · '))}</td>
-      <td style="padding:6px 0;text-align:right"><button class="btn btn-ghost btn-xs" onclick="_salDel(${Number(r.id)})">✕</button></td></tr>`;}).join('');
-  m.innerHTML=`<div class="modal" style="max-width:640px;width:92vw;max-height:86vh;overflow:auto">
+  const trs=_salRows.map((r,i)=>({r,m:M[i]})).reverse().map(({r,m:x})=>`<tr style="border-top:1px solid rgba(128,128,128,.18);cursor:pointer" onclick="_salEditId=${Number(r.id)};_salRenderMgr()">
+    <td style="padding:6px 4px;white-space:nowrap">${escHtml(r.effective_date)}</td><td style="padding:6px 4px">${escHtml(r.company)}</td><td style="padding:6px 4px">${escHtml(r.role_title)}</td>
+    <td style="padding:6px 4px;font-weight:600;${blur}">${_salMoney(x.base)}</td><td style="padding:6px 4px;${blur}">${_salMoney(x.bonus||null)}</td>
+    <td style="padding:6px 4px;${blur}">${_salPct(x.pct)}</td><td style="padding:6px 4px;${blur}">${x.infl==null?'—':(x.infl*100).toFixed(1)+'%'}</td><td style="padding:6px 4px;${blur}">${_salPct(x.real)}</td></tr>`).join('');
+  const ed=_salEditId!=null?_salRows.find(x=>x.id===_salEditId):null;
+  const v=k=>ed&&ed[k]!=null?escHtml(String(ed[k])):'';
+  m.innerHTML=`<div class="modal" style="max-width:760px;width:94vw;max-height:88vh;overflow:auto">
     <div style="display:flex;align-items:center;gap:8px;margin-bottom:10px"><div style="font-weight:700;font-size:15px;flex:1">🔒 Salary history</div>
-      <button class="btn btn-ghost btn-xs" onclick="_salShow=!_salShow;_salRender()">${_salShow?'Hide':'Show'} amounts</button>
-      <button class="btn btn-ghost btn-xs" onclick="_salClose()">✕</button></div>
-    <table style="width:100%;border-collapse:collapse;font-size:12px"><thead><tr style="text-align:left;color:var(--muted);font-size:10px"><th>Effective</th><th>Salary</th><th>Bonus</th><th>Details</th><th></th></tr></thead><tbody>${rows||'<tr><td colspan="5" style="padding:14px;color:var(--muted)">No entries yet.</td></tr>'}</tbody></table>
-    <form onsubmit="event.preventDefault();_salAdd()" autocomplete="off" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:14px">
-      <input id="salDate" type="date" required><input id="salAmt" type="number" step="any" min="0" placeholder="Annual salary" required><input id="salBonus" type="number" step="any" min="0" placeholder="Bonus (optional)">
-      <input id="salEmp" placeholder="Employer" maxlength="120"><input id="salTitle" placeholder="Title" maxlength="120"><input id="salNotes" placeholder="Notes" maxlength="500">
-      <button class="btn btn-primary" type="submit" style="grid-column:1/-1">Add entry</button></form></div>`;
+      <button class="btn btn-ghost btn-xs" onclick="_salShow=!_salShow;_salRenderMgr();document.getElementById('salCard').innerHTML=_salCardInner()">${_salShow?'Hide':'Show'} amounts</button>
+      <button class="btn btn-ghost btn-xs" onclick="_salCloseMgr()">✕</button></div>
+    <table style="width:100%;border-collapse:collapse;font-size:11.5px"><thead><tr style="text-align:left;color:var(--muted);font-size:10px"><th>Date</th><th>Company</th><th>Role</th><th>Base</th><th>Bonus</th><th>Raise</th><th>Inflation</th><th>Real</th></tr></thead>
+    <tbody>${trs||'<tr><td colspan="8" style="padding:14px;color:var(--muted)">No entries yet.</td></tr>'}</tbody></table>
+    <div style="font-size:9.5px;color:var(--muted);margin-top:6px">Raise = base vs previous entry · Inflation = CPI change since previous entry${_salCpi?'':' (unavailable right now)'} · Real = raise adjusted for inflation. All calculated here, not stored. Click a row to edit.</div>
+    <form onsubmit="event.preventDefault();_salSave()" autocomplete="off" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:14px">
+      <div style="grid-column:1/-1;font-size:11px;font-weight:600">${ed?'Edit entry':'Add entry'}</div>
+      <input id="salDate" type="date" required value="${v('effective_date')}" title="When the change happened"><input id="salCo" placeholder="Company" required maxlength="120" value="${v('company')}"><input id="salRole" placeholder="Role title" required maxlength="120" value="${v('role_title')}">
+      <input id="salBase" type="number" step="any" min="0" placeholder="Base (annual)" required value="${v('base_salary')}"><input id="salBonus" type="number" step="any" min="0" placeholder="Bonus (annual)" value="${v('bonus')}"><input id="salNotes" placeholder="Notes" maxlength="500" value="${v('notes')}">
+      <div style="grid-column:1/-1;display:flex;gap:6px"><button class="btn btn-primary" type="submit" style="flex:1">${ed?'Save changes':'Add entry'}</button>
+      ${ed?`<button class="btn btn-ghost" type="button" onclick="_salEditId=null;_salRenderMgr()">Cancel</button><button class="btn btn-ghost" type="button" style="color:#ef4444" onclick="_salDel(${Number(ed.id)})">Delete</button>`:''}</div></form></div>`;
 }
-async function _salAdd(){
+async function _salSave(){
   const g=id=>document.getElementById(id).value.trim();
-  const body={effective_date:g('salDate'),annual_salary:parseFloat(g('salAmt')),bonus:g('salBonus')===''?null:parseFloat(g('salBonus')),employer:g('salEmp')||null,title:g('salTitle')||null,notes:g('salNotes')||null};
-  if(!body.effective_date||isNaN(body.annual_salary))return;
-  const sv=await sbReq('POST','salary_history',body);
-  if(sv&&sv[0]&&_salRows){_salRows.push(sv[0]);_salRows.sort((a,b)=>String(b.effective_date).localeCompare(String(a.effective_date)));_salShow=true;_salRender();}
+  const body={effective_date:g('salDate'),company:g('salCo'),role_title:g('salRole'),base_salary:parseFloat(g('salBase')),bonus:g('salBonus')===''?null:parseFloat(g('salBonus')),notes:g('salNotes')||null};
+  if(!body.effective_date||!body.company||!body.role_title||isNaN(body.base_salary))return;
+  const sv=_salEditId!=null?await sbReq('PATCH','salary_history',body,`?id=eq.${_salEditId}`):await sbReq('POST','salary_history',body);
+  if(sv&&sv[0]){_salRows=_salRows.filter(x=>x.id!==sv[0].id);_salRows.push(sv[0]);_salRows.sort((a,b)=>String(a.effective_date).localeCompare(String(b.effective_date)));_salEditId=null;_salShow=true;_salRenderMgr();const el=document.getElementById('salCard');if(el)el.innerHTML=_salCardInner();}
 }
 async function _salDel(id){
   if(!confirm('Delete this salary entry? This cannot be undone.'))return;
   const r=await sbReq('DELETE','salary_history',null,`?id=eq.${id}`);
-  if(r!==null&&_salRows){_salRows=_salRows.filter(x=>x.id!==id);_salRender();}
+  if(r!==null){_salRows=_salRows.filter(x=>x.id!==id);_salEditId=null;_salRenderMgr();const el=document.getElementById('salCard');if(el)el.innerHTML=_salCardInner();}
 }
