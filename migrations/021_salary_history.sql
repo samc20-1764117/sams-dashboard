@@ -1,12 +1,13 @@
 -- 021: salary_history — CONFIDENTIAL. Owner-only; no anon/public access; no realtime; no version trigger.
+-- Required: effective_date + company only (matches Subscriptions' name-only rule).
 -- % increase, inflation, real (inflation-adjusted) change are computed in the dashboard — NOT stored.
 DROP TABLE IF EXISTS public.salary_history;
 CREATE TABLE public.salary_history (
   id bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
   effective_date date NOT NULL,        -- when the change happened
   company text NOT NULL,
-  role_title text NOT NULL,
-  base_salary numeric(12,2) NOT NULL,  -- annual base
+  role_title text,
+  base_salary numeric(12,2),  -- annual base
   bonus numeric(12,2),                 -- annual target/actual bonus
   notes text,
   created_at timestamptz NOT NULL DEFAULT now()

@@ -9271,28 +9271,32 @@ function _salCpiAt(ds){ // CPI for month of ds (clamped to latest available)
 }
 function _salMetrics(rows){ // rows ascending → per-row calc
   const nowCpi=_salCpiAt(d2s(new Date()));
+  let prev=null;
   return rows.map((r,i)=>{
-    const prev=rows[i-1];const base=+r.base_salary,bonus=+(r.bonus||0);
-    const m={base,bonus,total:base+bonus,pct:null,pctTotal:null,infl:null,real:null,todayBase:null};
+    const hasBase=r.base_salary!=null&&r.base_salary!=='';
+    const base=hasBase?+r.base_salary:null,bonus=+(r.bonus||0);
+    const m={base,bonus,total:hasBase?base+bonus:null,pct:null,pctTotal:null,infl:null,real:null,todayBase:null};
+    if(!hasBase)return m;
     if(prev){const pb=+prev.base_salary;m.pct=pb?(base-pb)/pb:null;const pt=pb+(+(prev.bonus||0));m.pctTotal=pt?(m.total-pt)/pt:null;
       const c0=_salCpiAt(prev.effective_date),c1=_salCpiAt(r.effective_date);
       if(c0&&c1){m.infl=c1/c0-1;if(m.pct!=null)m.real=(1+m.pct)/(1+m.infl)-1;}}
     const c=_salCpiAt(r.effective_date);if(c&&nowCpi)m.todayBase=base*nowCpi/c;
-    return m;});
+    prev=r;return m;});
 }
 const _salMoney=n=>n==null||isNaN(n)?'—':'$'+Math.round(n).toLocaleString('en-US');
 const _salPct=n=>n==null||isNaN(n)?'—':`<span style="color:${n>=0?'#16a34a':'#ef4444'}">${n>=0?'+':''}${(n*100).toFixed(1)}%</span>`;
 function _salCardInner(){
-  const mask=_salShow?'':'filter:blur(9px);user-select:none;pointer-events:none;';
-  const hdr=`<div class="fin-card-hdr"><div class="fin-card-title">🔒 Salary history</div><div style="display:flex;gap:6px">
+  const hdr=`<div class="fin-card-hdr"><div class="fin-card-title">Salary history</div><div style="display:flex;gap:6px">
     <button class="fin-add-btn" onclick="_salShow=!_salShow;document.getElementById('salCard').innerHTML=_salCardInner()" title="${_salShow?'Hide':'Show'} amounts" style="font-size:11px;padding:0 6px">${_salShow?'Hide':'Show'}</button>
-    <button class="fin-add-btn" onclick="openSalaryHistory()" title="Add / edit entries" style="font-size:11px;padding:0 6px">Edit</button></div></div>`;
+    <button class="fin-add-btn" onclick="openSalaryHistory()" title="Edit entries" style="font-size:11px;padding:0 6px">Edit</button>
+    <button class="fin-add-btn" onclick="openSalaryHistory(true)" title="Add salary entry" style="font-size:16px;padding:0 4px;line-height:1">+</button></div></div>`;
   if(_salRows===null)return hdr+`<div style="padding:18px 16px;color:var(--muted);font-size:12px">Loading…</div>`;
-  if(!_salRows.length)return hdr+`<div style="padding:18px 16px;color:var(--muted);font-size:12px">No entries yet — click Edit to add your first job / raise.</div>`;
-  return hdr+`<div style="padding:0 12px 12px"><div style="${mask}">${_salChart()}</div></div>`;
+  if(!_salRows.length)return hdr+`<div style="padding:18px 16px;color:var(--muted);font-size:12px">No entries yet — click + to add your first job / raise.</div>`;
+  return hdr+`<div style="padding:0 12px 12px">${_salChart()}</div>`;
 }
 function _salChart(){
-  const rows=_salRows,M=_salMetrics(rows);
+  const rows=_salRows.filter(r=>r.base_salary!=null&&r.base_salary!==''),M=_salMetrics(rows);
+  if(!rows.length)return '<div style="color:var(--muted);font-size:12px;padding:6px 4px">Add a base salary to see the trend.</div>';
   const W=420,H=170,L=46,R=10,T=10,B=22;
   const t0=new Date(rows[0].effective_date+'T00:00:00').getTime(),t1=Date.now();
   const X=t=>L+(W-L-R)*((t-t0)/Math.max(1,t1-t0));
@@ -9308,18 +9312,18 @@ function _salChart(){
   const realPath=real.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ');
   const k=n=>'$'+Math.round(n/1000)+'k';
   let svg=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;overflow:visible">`;
-  for(let g=0;g<=3;g++){const v=minV+(maxV-minV)*g/3,y=Y(v);svg+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="currentColor" opacity=".08"/><text x="${L-5}" y="${y+3}" text-anchor="end" font-size="8" fill="currentColor" opacity=".55">${k(v)}</text>`;}
+  for(let g=0;g<=3;g++){const v=minV+(maxV-minV)*g/3,y=Y(v);svg+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="currentColor" opacity=".08"/><text x="${L-5}" y="${y+3}" text-anchor="end" font-size="8" fill="currentColor" opacity=".55">${_salShow?k(v):'•••'}</text>`;}
   const y0=new Date(t0).getFullYear(),y1=new Date(t1).getFullYear();const yStep=Math.max(1,Math.ceil((y1-y0)/6));
   for(let y=y0+1;y<=y1;y+=yStep){const x=X(new Date(y,0,1).getTime());svg+=`<text x="${x}" y="${H-6}" text-anchor="middle" font-size="8" fill="currentColor" opacity=".55">${y}</text>`;}
   if(realPath)svg+=`<path d="${realPath}" fill="none" stroke="#f59e0b" stroke-width="1.5" stroke-dasharray="4 3"/>`;
   svg+=`<path d="${step('total')}" fill="none" stroke="var(--accent)" stroke-width="1.2" stroke-dasharray="1 3" opacity=".8"/>`;
   svg+=`<path d="${step('base')}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
-  rows.forEach((r,i)=>{const m=M[i];const tip=`${r.effective_date} · ${r.company} — ${r.role_title}\nBase ${_salMoney(m.base)} · Bonus ${_salMoney(m.bonus)}`+(m.pct!=null?`\nRaise ${(m.pct*100).toFixed(1)}%`+(m.infl!=null?` · Inflation ${(m.infl*100).toFixed(1)}% · Real ${(m.real*100).toFixed(1)}%`:''):'');
-    svg+=`<circle cx="${X(new Date(r.effective_date+'T00:00:00').getTime())}" cy="${Y(m.base)}" r="3.5" fill="var(--accent)" stroke="#fff" stroke-width="1"><title>${escHtml(tip)}</title></circle>`;});
+  rows.forEach((r,i)=>{const m=M[i];const tip=`${r.effective_date} · ${r.company}${r.role_title?' — '+r.role_title:''}\nBase ${_salMoney(m.base)} · Bonus ${_salMoney(m.bonus)}`+(m.pct!=null?`\nRaise ${(m.pct*100).toFixed(1)}%`+(m.infl!=null?` · Inflation ${(m.infl*100).toFixed(1)}% · Real ${(m.real*100).toFixed(1)}%`:''):'');
+    svg+=`<circle cx="${X(new Date(r.effective_date+'T00:00:00').getTime())}" cy="${Y(m.base)}" r="3.5" fill="var(--accent)" stroke="#fff" stroke-width="1">${_salShow?`<title>${escHtml(tip)}</title>`:''}</circle>`;});
   svg+=`</svg><div style="display:flex;gap:12px;font-size:9px;color:var(--muted);margin-top:2px;flex-wrap:wrap"><span><b style="color:var(--accent)">━</b> Base</span><span><b style="color:var(--accent)">┅</b> Base + bonus</span>${realPath?`<span><b style="color:#f59e0b">╍</b> Base in today's dollars</span>`:'<span>Inflation data unavailable</span>'}</div>`;
   return svg;
 }
-async function openSalaryHistory(){
+async function openSalaryHistory(addMode){
   _salMgr=true;_salEditId=null;
   let m=document.getElementById('salaryModal');if(m)m.remove();
   m=document.createElement('div');m.id='salaryModal';m.className='overlay open';
@@ -9335,7 +9339,7 @@ function _salRenderMgr(){
   const M=_salMetrics(_salRows);
   const blur=_salShow?'':'filter:blur(7px);user-select:none;';
   const trs=_salRows.map((r,i)=>({r,m:M[i]})).reverse().map(({r,m:x})=>`<tr style="border-top:1px solid rgba(128,128,128,.18);cursor:pointer" onclick="_salEditId=${Number(r.id)};_salRenderMgr()">
-    <td style="padding:6px 4px;white-space:nowrap">${escHtml(r.effective_date)}</td><td style="padding:6px 4px">${escHtml(r.company)}</td><td style="padding:6px 4px">${escHtml(r.role_title)}</td>
+    <td style="padding:6px 4px;white-space:nowrap">${escHtml(r.effective_date)}</td><td style="padding:6px 4px">${escHtml(r.company)}</td><td style="padding:6px 4px">${escHtml(r.role_title||'')}</td>
     <td style="padding:6px 4px;font-weight:600;${blur}">${_salMoney(x.base)}</td><td style="padding:6px 4px;${blur}">${_salMoney(x.bonus||null)}</td>
     <td style="padding:6px 4px;${blur}">${_salPct(x.pct)}</td><td style="padding:6px 4px;${blur}">${x.infl==null?'—':(x.infl*100).toFixed(1)+'%'}</td><td style="padding:6px 4px;${blur}">${_salPct(x.real)}</td></tr>`).join('');
   const ed=_salEditId!=null?_salRows.find(x=>x.id===_salEditId):null;
@@ -9349,15 +9353,15 @@ function _salRenderMgr(){
     <div style="font-size:9.5px;color:var(--muted);margin-top:6px">Raise = base vs previous entry · Inflation = CPI change since previous entry${_salCpi?'':' (unavailable right now)'} · Real = raise adjusted for inflation. All calculated here, not stored. Click a row to edit.</div>
     <form onsubmit="event.preventDefault();_salSave()" autocomplete="off" style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:6px;margin-top:14px">
       <div style="grid-column:1/-1;font-size:11px;font-weight:600">${ed?'Edit entry':'Add entry'}</div>
-      <input id="salDate" type="date" required value="${v('effective_date')}" title="When the change happened"><input id="salCo" placeholder="Company" required maxlength="120" value="${v('company')}"><input id="salRole" placeholder="Role title" required maxlength="120" value="${v('role_title')}">
-      <input id="salBase" type="number" step="any" min="0" placeholder="Base (annual)" required value="${v('base_salary')}"><input id="salBonus" type="number" step="any" min="0" placeholder="Bonus (annual)" value="${v('bonus')}"><input id="salNotes" placeholder="Notes" maxlength="500" value="${v('notes')}">
+      <input id="salDate" type="date" required value="${v('effective_date')}" title="Start date *"><input id="salCo" placeholder="Company *" required maxlength="120" value="${v('company')}"><input id="salRole" placeholder="Role title" maxlength="120" value="${v('role_title')}">
+      <input id="salBase" type="number" step="any" min="0" placeholder="Base (annual)" value="${v('base_salary')}"><input id="salBonus" type="number" step="any" min="0" placeholder="Bonus (annual)" value="${v('bonus')}"><input id="salNotes" placeholder="Notes" maxlength="500" value="${v('notes')}">
       <div style="grid-column:1/-1;display:flex;gap:6px"><button class="btn btn-primary" type="submit" style="flex:1">${ed?'Save changes':'Add entry'}</button>
       ${ed?`<button class="btn btn-ghost" type="button" onclick="_salEditId=null;_salRenderMgr()">Cancel</button><button class="btn btn-ghost" type="button" style="color:#ef4444" onclick="_salDel(${Number(ed.id)})">Delete</button>`:''}</div></form></div>`;
 }
 async function _salSave(){
   const g=id=>document.getElementById(id).value.trim();
-  const body={effective_date:g('salDate'),company:g('salCo'),role_title:g('salRole'),base_salary:parseFloat(g('salBase')),bonus:g('salBonus')===''?null:parseFloat(g('salBonus')),notes:g('salNotes')||null};
-  if(!body.effective_date||!body.company||!body.role_title||isNaN(body.base_salary))return;
+  const body={effective_date:g('salDate'),company:g('salCo'),role_title:g('salRole')||null,base_salary:g('salBase')===''?null:parseFloat(g('salBase')),bonus:g('salBonus')===''?null:parseFloat(g('salBonus')),notes:g('salNotes')||null};
+  if(!body.effective_date||!body.company)return; // only company + start date required (same idea as subscriptions: name only)
   const sv=_salEditId!=null?await sbReq('PATCH','salary_history',body,`?id=eq.${_salEditId}`):await sbReq('POST','salary_history',body);
   if(sv&&sv[0]){_salRows=_salRows.filter(x=>x.id!==sv[0].id);_salRows.push(sv[0]);_salRows.sort((a,b)=>String(a.effective_date).localeCompare(String(b.effective_date)));_salEditId=null;_salShow=true;_salRenderMgr();const el=document.getElementById('salCard');if(el)el.innerHTML=_salCardInner();}
 }
