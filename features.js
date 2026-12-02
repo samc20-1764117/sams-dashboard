@@ -6414,7 +6414,7 @@ function showPage(id){
   if(id==='shopping')id='weekly';// shopping merged into weekly page
   // Finance popups are position:fixed on document.body, not scoped to the finance page
   // container, so they silently keep floating over other pages unless torn down here.
-  ['finInvDetailsPop','finPointsPop'].forEach(pid=>{const p=document.getElementById(pid);if(p){if(p._cleanup)p._cleanup();p.remove();}});
+  ['finInvDetailsPop','finPointsPop','finSalPop'].forEach(pid=>{const p=document.getElementById(pid);if(p){if(p._cleanup)p._cleanup();p.remove();}});
   document.getElementById('finInvAddPop')?.remove();
   document.getElementById('finColorPickerPop')?.remove();
   // Close video overlay panels when leaving overview
