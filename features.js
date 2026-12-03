@@ -6796,6 +6796,7 @@ async function init(){
   if(cfg.url&&cfg.key){document.getElementById('cfgUrl').value=cfg.url;document.getElementById('cfgKey').value=cfg.key;_firstSyncDone=true;renderAll();_removePreloadAfterFonts();}
   const authed=await checkAuth();
   if(!authed){_removePreloadAfterFonts();return;}
+  if(typeof _salEnsure==='function')_salEnsure(); // preload salary rows+CPI (memory only) so the Finance chart is already there
   if(cfg.url&&cfg.key){
     deletedRecIds=new Set();save();
     syncAll(false).then(()=>{_firstSyncDone=true;});
@@ -9331,12 +9332,15 @@ function openSalPop(){
   const rightCol=document.querySelector('.fin-right');if(!rightCol)return;
   pop=document.createElement('div');pop.id='finSalPop';pop.className='fin-details-pop';
   pop.style.cssText='position:fixed;z-index:100';
-  const place=()=>{const rc=document.querySelector('.fin-right .fin-card:not(#salCard)'),rr=rightCol.getBoundingClientRect();
+  const place=()=>{const rcol=document.querySelector('.fin-right');if(!rcol)return;const rc=document.querySelector('.fin-right .fin-card:not(#salCard)'),rr=rcol.getBoundingClientRect();
     const b=rc?rc.getBoundingClientRect():null,sc=document.getElementById('salCard');
     const top=b?b.top:(sc?sc.getBoundingClientRect().bottom+16:rr.top),bot=b?b.bottom:rr.bottom;
     pop.style.top=top+'px';pop.style.left=rr.left+'px';pop.style.width=rr.width+'px';pop.style.height=Math.max(160,bot-top)+'px';};
   place();document.body.appendChild(pop);
-  const ro=new ResizeObserver(place);ro.observe(rightCol);const _sc0=document.getElementById('salCard');if(_sc0)ro.observe(_sc0);window.addEventListener('resize',place);
+  // The 30s sync re-renders the whole finance page (new .fin-right/#salCard nodes), so re-measure + re-observe on every swap
+  const ro=new ResizeObserver(()=>place());const watch=()=>{const rc=document.querySelector('.fin-right');if(rc)ro.observe(rc);const sc=document.getElementById('salCard');if(sc)ro.observe(sc);};
+  const mo=new MutationObserver(()=>{watch();place();});const fpc=document.getElementById('finPageContent');if(fpc)mo.observe(fpc,{childList:true});
+  watch();window.addEventListener('resize',place);
   requestAnimationFrame(()=>pop.classList.add('open'));
   pop.addEventListener('focusin',e=>{const el=e.target.closest('[data-sf]');if(!el)return;
     const f=el.dataset.sf,r=_salRowById(el.dataset.sid);
@@ -9352,7 +9356,7 @@ function openSalPop(){
   const onClick=e=>{if(!pop.contains(e.target))closeSalPop();};
   document.addEventListener('keydown',onKey);
   setTimeout(()=>document.addEventListener('mousedown',onClick),10);
-  pop._cleanup=()=>{document.removeEventListener('keydown',onKey);document.removeEventListener('mousedown',onClick);ro.disconnect();window.removeEventListener('resize',place);};
+  pop._cleanup=()=>{document.removeEventListener('keydown',onKey);document.removeEventListener('mousedown',onClick);ro.disconnect();mo.disconnect();window.removeEventListener('resize',place);};
   _salAddRow();
 }
 async function closeSalPop(instant){
