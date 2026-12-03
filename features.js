@@ -9296,7 +9296,7 @@ const _salMoney=n=>n==null||isNaN(n)?'—':'$'+Math.round(n).toLocaleString('en-
 const _salPct=n=>n==null||isNaN(n)?'—':`<span style="color:${n>=0?'#16a34a':'#ef4444'}">${n>=0?'+':''}${(n*100).toFixed(1)}%</span>`;
 function _salCardInner(){
   _salPersist();
-  const hdr=`<div class="fin-card-hdr"><div class="fin-card-title">Salary history</div>
+  const hdr=`<div class="fin-card-hdr"><div class="fin-card-title">Earnings</div>
     <button class="fin-add-btn" onclick="openSalPop()" title="Salary history" style="font-size:16px;padding:0 4px;line-height:1">+</button></div>`;
   if(_salRows===null)return hdr+`<div style="padding:18px 16px;color:var(--muted);font-size:12px">Loading…</div>`;
   if(!_salRows.length)return hdr+`<div style="padding:18px 16px;color:var(--muted);font-size:12px">No entries yet — click + to add your first job / raise.</div>`;
@@ -9305,7 +9305,7 @@ function _salCardInner(){
 function _salChart(){
   const rows=_salRows.filter(r=>r.base_salary!=null&&r.base_salary!==''),M=_salMetrics(rows);
   if(!rows.length)return '<div style="color:var(--muted);font-size:12px;padding:6px 4px">Add a base salary to see the trend.</div>';
-  const W=420,H=128,L=46,R=10,T=10,B=22;
+  const W=420,H=128,L=30,R=6,T=8,B=20;
   const t0=new Date(rows[0].effective_date+'T00:00:00').getTime(),t1=Date.now();
   const X=t=>L+(W-L-R)*((t-t0)/Math.max(1,t1-t0));
   const nowCpi=_salCpiAt(d2s(new Date()));
@@ -9321,7 +9321,7 @@ function _salChart(){
   const realPath=real.map((p,i)=>(i?'L':'M')+X(p[0]).toFixed(1)+','+Y(p[1]).toFixed(1)).join(' ');
   const k=n=>'$'+Math.round(n/1000)+'k';
   let svg=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;overflow:visible">`;
-  for(let g=0;g<=3;g++){const v=minV+(maxV-minV)*g/3,y=Y(v);svg+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="currentColor" opacity=".08"/><text x="${L-5}" y="${y+3}" text-anchor="end" font-size="8" fill="currentColor" opacity=".55">${_salShow?k(v):'•••'}</text>`;}
+  for(let g=0;g<=3;g++){const v=minV+(maxV-minV)*g/3,y=Y(v);svg+=`<line x1="${L}" x2="${W-R}" y1="${y}" y2="${y}" stroke="currentColor" opacity=".08"/><text x="${L-4}" y="${y+3}" text-anchor="end" font-size="8" fill="currentColor" opacity=".55">${_salShow?k(v):'•••'}</text>`;}
   const y0=new Date(t0).getFullYear(),y1=new Date(t1).getFullYear();const yStep=Math.max(1,Math.ceil((y1-y0)/6));
   for(let y=y0+1;y<=y1;y+=yStep){const x=X(new Date(y,0,1).getTime());svg+=`<text x="${x}" y="${H-6}" text-anchor="middle" font-size="8" fill="currentColor" opacity=".55">${y}</text>`;}
   if(realPath)svg+=`<path d="${realPath}" fill="none" stroke="#9aa0a6" stroke-width="1.5" stroke-dasharray="4 3"/>`;
@@ -9329,8 +9329,9 @@ function _salChart(){
   svg+=`<path d="${step('base')}" fill="none" stroke="var(--accent)" stroke-width="2"/>`;
   rows.forEach((r,i)=>{const m=M[i];const tip=`${r.effective_date} · ${r.company}${r.role_title?' — '+r.role_title:''}\nBase ${_salMoney(m.base)} · Bonus ${_salMoney(m.bonus)}`+(m.pct!=null?`\nRaise ${(m.pct*100).toFixed(1)}%`+(m.infl!=null?` · Inflation ${(m.infl*100).toFixed(1)}% · Real ${(m.real*100).toFixed(1)}%`:''):'');
     svg+=`<circle cx="${X(new Date(r.effective_date+'T00:00:00').getTime())}" cy="${Y(m.base)}" r="3.5" fill="var(--accent)" stroke="#fff" stroke-width="1">${_salShow?`<title>${escHtml(tip)}</title>`:''}</circle>`;});
-  svg+=`</svg><div style="display:flex;gap:12px;font-size:9px;color:var(--muted);margin-top:2px;flex-wrap:wrap"><span><b style="color:var(--accent)">━</b> Base</span><span><b style="color:#10b981">┅</b> Base + bonus</span>${realPath?`<span><b style="color:#9aa0a6">╍</b> Base in today's dollars</span>`:(_salCpi?'':'<span>Inflation data unavailable</span>')}</div>`;
-  return svg;
+  svg+=`</svg>`;
+  const legend=`<div style="display:flex;gap:12px;font-size:9px;color:var(--muted);margin:0 0 4px;flex-wrap:wrap;justify-content:center"><span><b style="color:var(--accent)">━</b> Base</span><span><b style="color:#10b981">┅</b> Base + bonus</span>${realPath?`<span><b style="color:#9aa0a6">╍</b> Base in today's dollars</span>`:(_salCpi?'':'<span>Inflation data unavailable</span>')}</div>`;
+  return legend+svg;
 }
 // ── Salary history popup (mirrors Purchase History popup: open/close/Esc/outside-click/always-editable cells) ──
 // `+` opens the popup AND adds a blank row at the top focused on Company (start date defaults to today) — one click, start typing.
