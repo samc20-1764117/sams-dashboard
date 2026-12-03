@@ -9253,14 +9253,22 @@ document.addEventListener('click',e=>{const c=e.target.closest&&e.target.closest
 // Stored: effective_date, company, role_title, base_salary, bonus, notes. EVERYTHING else (% raise, inflation,
 // real change) is computed here. CPI comes from /api/cpi (FRED CPIAUCSL, edge-cached 24h) — auto-updates monthly.
 let _salRows=null,_salLoading=false,_salCpi=null,_salShow=true,_salNew=null,_salDelArm=null;
-function _salWipe(){_salRows=null;_salCpi=null;_salNew=null;closeSalPop(true);}
+function _salWipe(){try{sessionStorage.removeItem('_salRows');}catch(e){}_salFetched=false;_salRows=null;_salCpi=null;_salNew=null;closeSalPop(true);}
+let _salFetched=false;
+// Session cache so a refresh paints the chart instantly: CPI is public (localStorage); salary rows go in sessionStorage ONLY (gone when the tab/window closes), always re-fetched fresh in the background.
+function _salHydrate(){try{if(_salRows===null){const a=sessionStorage.getItem('_salRows');if(a)_salRows=JSON.parse(a);}
+  if(_salCpi===null){const c=localStorage.getItem('_salCpi');if(c)_salCpi=JSON.parse(c);}}catch(e){}}
+function _salPersist(){try{if(_salRows)sessionStorage.setItem('_salRows',JSON.stringify(_salRows));if(_salCpi)localStorage.setItem('_salCpi',JSON.stringify(_salCpi));}catch(e){}}
 async function _salEnsure(){
-  if(_salRows!==null||_salLoading)return;
+  if(_salLoading)return;
+  if(_salRows===null||_salCpi===null){_salHydrate();if(_salRows!==null){const el0=document.getElementById('salCard');if(el0)el0.innerHTML=_salCardInner();}}
+  if(_salFetched)return;
   _salLoading=true;
   try{
     const [r,c]=await Promise.all([sbReqSilent('GET','salary_history',null,'?order=effective_date.asc&select=*'),
       _salCpi?Promise.resolve(_salCpi):fetch('/api/cpi').then(x=>x.ok?x.json():null).catch(()=>null)]);
-    _salRows=Array.isArray(r)?r:[];_salCpi=c&&!c.error?c:null;
+    if(Array.isArray(r)){_salRows=r;_salFetched=true;}else if(_salRows===null)_salRows=[];
+    if(c&&!c.error)_salCpi=c;
   }finally{_salLoading=false;}
   const el=document.getElementById('salCard');if(el)el.innerHTML=_salCardInner();
   _salPopRender();
@@ -9287,6 +9295,7 @@ function _salMetrics(rows){ // rows ascending → per-row calc
 const _salMoney=n=>n==null||isNaN(n)?'—':'$'+Math.round(n).toLocaleString('en-US');
 const _salPct=n=>n==null||isNaN(n)?'—':`<span style="color:${n>=0?'#16a34a':'#ef4444'}">${n>=0?'+':''}${(n*100).toFixed(1)}%</span>`;
 function _salCardInner(){
+  _salPersist();
   const hdr=`<div class="fin-card-hdr"><div class="fin-card-title">Salary history</div>
     <button class="fin-add-btn" onclick="openSalPop()" title="Salary history" style="font-size:16px;padding:0 4px;line-height:1">+</button></div>`;
   if(_salRows===null)return hdr+`<div style="padding:18px 16px;color:var(--muted);font-size:12px">Loading…</div>`;
@@ -9398,7 +9407,7 @@ function _salPopRender(){
   const act=document.activeElement&&document.activeElement.closest?document.activeElement.closest('#finSalPop [data-sf]'):null;
   const keep=act?{id:act.dataset.sid,f:act.dataset.sf}:null;
   pop.innerHTML=`<div class="fin-card-hdr" style="position:relative"><span class="fin-card-title">Salary History</span><div style="display:flex;gap:4px;align-items:center"><button class="fin-add-btn fin-ph-icon-btn" onclick="_salAddRow()" title="Add">+</button><button class="fin-add-btn fin-ph-icon-btn fin-ph-close-btn" onclick="closeSalPop()" style="opacity:.6" title="Close">&#x2715;</button></div></div>
-    <div class="fin-details-scroll"><table class="fin-tbl fin-sal-tbl" style="table-layout:fixed;width:100%"><colgroup><col style="width:13%"/><col style="width:19%"/><col style="width:19%"/><col style="width:12%"/><col style="width:10%"/><col style="width:9%"/><col style="width:8%"/><col style="width:8%"/><col style="width:24px"/></colgroup><thead><tr><th style="text-align:left">Start*</th><th style="text-align:left">Company*</th><th style="text-align:left">Role</th><th style="text-align:right">Base</th><th style="text-align:right">Bonus</th><th style="text-align:right;color:var(--muted)">Raise</th><th style="text-align:right;color:var(--muted)">Infl.</th><th style="text-align:right;color:var(--muted)">Real</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    <div class="fin-details-scroll"><table class="fin-tbl fin-sal-tbl" style="table-layout:fixed;width:100%"><colgroup><col style="width:13%"/><col style="width:15%"/><col style="width:25%"/><col style="width:12%"/><col style="width:10%"/><col style="width:9%"/><col style="width:8%"/><col style="width:8%"/><col style="width:24px"/></colgroup><thead><tr><th style="text-align:left">Start*</th><th style="text-align:left">Company*</th><th style="text-align:left">Role</th><th style="text-align:right">Base</th><th style="text-align:right">Bonus</th><th style="text-align:right;color:var(--muted)">Raise</th><th style="text-align:right;color:var(--muted)">Infl.</th><th style="text-align:right;color:var(--muted)">Real</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
   if(keep){const el=pop.querySelector(`[data-sid="${keep.id}"][data-sf="${keep.f}"]`);if(el)el.focus();}
 }
 async function _salPopField(el){
