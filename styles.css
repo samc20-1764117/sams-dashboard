@@ -2292,3 +2292,4 @@ body.theme-modern.dark .cat-sel-trigger span:last-child{background-image:url("da
 .mcell.paste-tgt{outline:1.5px dashed var(--accent);outline-offset:-2px}
 
 .fin-right .fin-card.fin-sal-card{flex:none;opacity:1}
+.fin-details-pop .fin-sal-tbl{font-size:11px}.fin-details-pop .fin-sal-tbl td{padding:5px 3px}.fin-details-pop .fin-sal-tbl th{padding:4px 3px;font-size:9.5px}
