@@ -9349,7 +9349,8 @@ function _salChart(){
     svg+=`<path d="${pts.map((p,i)=>(i?'L':'M')+X(p.t).toFixed(1)+','+Y(p.v).toFixed(1)).join(' ')}" fill="none" stroke="var(--text)" stroke-width="1.8" stroke-linejoin="round"/>`;
     const lp=pts[pts.length-1];svg+=`<circle cx="${X(lp.t)}" cy="${Y(lp.v)}" r="2.8" fill="var(--text)"/><text x="${X(t1)+5}" y="${Y(lp.v)+3}" font-size="8.5" font-weight="600" fill="var(--text)">${k(lp.v)}</text>`;
   }
-  const lm=M[M.length-1];svg+=`<text x="${X(t1)+5}" y="${Y(lm.total)+(pts.length&&Math.abs(Y(lm.total)-Y(pts[pts.length-1].v))<10?-6:3)}" font-size="8.5" font-weight="600" fill="${hasBonus?'#10b981':'var(--accent)'}">${k(lm.total)}</text></svg>`;
+  const lm=M[M.length-1];if(!pts.length||Math.abs(Y(lm.total)-Y(pts[pts.length-1].v))>=12)svg+=`<text x="${X(t1)+5}" y="${Y(lm.total)+3}" font-size="8.5" font-weight="600" fill="${hasBonus?'#10b981':'var(--accent)'}">${k(lm.total)}</text>`;
+  svg+='</svg>';
   const sw=(c,t)=>`<span style="display:inline-flex;align-items:center;gap:4px"><span style="width:8px;height:8px;border-radius:2px;background:${c};display:inline-block"></span>${t}</span>`;
   const head=`<div style="display:flex;gap:12px;font-size:9px;color:var(--muted);margin:0 0 4px;justify-content:center;flex-wrap:wrap">${sw('var(--accent)','Base')}${hasBonus?sw('#10b981','Bonus'):''}${pts.length?`<span style="display:inline-flex;align-items:center;gap:4px"><span style="width:14px;height:0;border-top:2px solid var(--text);display:inline-block"></span>Base + bonus in today's $</span>`:''}</div>`;
   let sum='';
