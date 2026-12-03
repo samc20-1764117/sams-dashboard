@@ -9330,8 +9330,9 @@ function openSalPop(){
   if(pop){closeSalPop();return;}
   const rightCol=document.querySelector('.fin-right');if(!rightCol)return;
   const rr=rightCol.getBoundingClientRect();
+  const sc=document.getElementById('salCard');const top=sc?sc.getBoundingClientRect().bottom+16:rr.top;
   pop=document.createElement('div');pop.id='finSalPop';pop.className='fin-details-pop';
-  pop.style.cssText=`position:fixed;top:${rr.top}px;left:${rr.left}px;width:${rr.width}px;height:${rr.height}px;z-index:100`;
+  pop.style.cssText=`position:fixed;top:${top}px;left:${rr.left}px;width:${rr.width}px;height:${Math.max(160,rr.bottom-top)}px;z-index:100`;
   document.body.appendChild(pop);
   requestAnimationFrame(()=>pop.classList.add('open'));
   pop.addEventListener('focusin',e=>{const el=e.target.closest('[data-sf]');if(!el)return;
@@ -9368,7 +9369,7 @@ async function _salAddRow(){
   if(_salRows===null)return;
   _salNew={effective_date:d2s(new Date()),company:'',role_title:'',base_salary:null,bonus:null};
   _salPopRender();
-  setTimeout(()=>{const el=document.querySelector('#finSalPop [data-sid="new"][data-sf="company"]');if(el){el.focus();}},30);
+  setTimeout(()=>{const el=document.querySelector('#finSalPop [data-sid="new"][data-sf="effective_date"]');if(el){el.focus();}},30);
 }
 function _salDateDis(ds){return ds?_finPHDateDisplay(ds):'—';}
 function _salCell(r,f,cls){
@@ -9390,8 +9391,7 @@ function _salPopRender(){
   const act=document.activeElement&&document.activeElement.closest?document.activeElement.closest('#finSalPop [data-sf]'):null;
   const keep=act?{id:act.dataset.sid,f:act.dataset.sf}:null;
   pop.innerHTML=`<div class="fin-card-hdr" style="position:relative"><span class="fin-card-title">Salary History</span><div style="display:flex;gap:4px;align-items:center"><button class="fin-add-btn fin-ph-icon-btn" onclick="_salAddRow()" title="Add">+</button><button class="fin-add-btn fin-ph-icon-btn fin-ph-close-btn" onclick="closeSalPop()" style="opacity:.6" title="Close">&#x2715;</button></div></div>
-    <div class="fin-details-scroll"><table class="fin-tbl" style="table-layout:auto"><thead><tr><th style="text-align:left">Start</th><th style="text-align:left">Company</th><th style="text-align:left">Role</th><th style="text-align:right">Base</th><th style="text-align:right">Bonus</th><th style="text-align:right">Raise</th><th style="text-align:right">Infl.</th><th style="text-align:right">Real</th><th></th></tr></thead><tbody>${rows}</tbody></table>
-    <div style="font-size:9.5px;color:var(--muted);padding:6px 10px">Required: company + start date. Raise = base vs previous entry · Infl. = CPI change since previous entry${_salCpi?'':' (unavailable)'} · Real = raise after inflation. Calculated, not stored.</div></div>`;
+    <div class="fin-details-scroll"><table class="fin-tbl" style="table-layout:auto"><thead><tr><th style="text-align:left">Start*</th><th style="text-align:left">Company*</th><th style="text-align:left">Role</th><th style="text-align:right">Base</th><th style="text-align:right">Bonus</th><th style="text-align:right">Raise</th><th style="text-align:right">Infl.</th><th style="text-align:right">Real</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
   if(keep){const el=pop.querySelector(`[data-sid="${keep.id}"][data-sf="${keep.f}"]`);if(el)el.focus();}
 }
 async function _salPopField(el){
