@@ -9310,7 +9310,7 @@ const _salPct=n=>n==null||isNaN(n)?'—':`<span style="color:${n>=0?'#16a34a':'#
 function _salCardInner(){
   _salPersist();
   const hdr=`<div class="fin-card-hdr"><div class="fin-card-title">Earnings</div>
-    <button class="fin-add-btn" onclick="openSalPop()" title="Salary history" style="font-size:16px;padding:0 4px;line-height:1">+</button></div>`;
+    <div style="display:flex;gap:4px;align-items:center"><button class="fin-hist-btn" onclick="openSalPop(true)">History</button><button class="fin-add-btn" onclick="openSalPop()" title="Add salary entry" style="font-size:16px;padding:0 4px;line-height:1">+</button></div></div>`;
   if(_salRows===null)return hdr+`<div style="height:170px"></div>`;
   if(!_salRows.length)return hdr+`<div style="padding:18px 16px;color:var(--muted);font-size:12px">No entries yet — click + to add your first job / raise.</div>`;
   return hdr+`<div style="padding:0 12px 12px">${_salChart()}</div>`;
@@ -9362,7 +9362,7 @@ function _salChart(){
 // ── Salary history popup (mirrors Purchase History popup: open/close/Esc/outside-click/always-editable cells) ──
 // `+` opens the popup AND adds a blank row at the top focused on Company (start date defaults to today) — one click, start typing.
 // Required to save a row: company + start date ONLY. Row commits when focus leaves it; empty company = cancelled.
-function openSalPop(){
+function openSalPop(noAdd){
   let pop=document.getElementById('finSalPop');
   if(pop){closeSalPop();return;}
   const rightCol=document.querySelector('.fin-right');if(!rightCol)return;
@@ -9393,7 +9393,7 @@ function openSalPop(){
   document.addEventListener('keydown',onKey);
   setTimeout(()=>document.addEventListener('mousedown',onClick),10);
   pop._cleanup=()=>{document.removeEventListener('keydown',onKey);document.removeEventListener('mousedown',onClick);ro.disconnect();mo.disconnect();window.removeEventListener('resize',place);};
-  _salAddRow();
+  if(noAdd===true){(async()=>{if(_salRows===null)await _salEnsure();while(_salRows===null&&_salLoading)await new Promise(r=>setTimeout(r,100));_salPopRender();})();}else _salAddRow();
 }
 async function closeSalPop(instant){
   const pop=document.getElementById('finSalPop');if(!pop)return;
