@@ -2293,5 +2293,5 @@ body.theme-modern.dark .cat-sel-trigger span:last-child{background-image:url("da
 
 .fin-right .fin-card.fin-sal-card{flex:none;opacity:1}
 .fin-details-pop .fin-sal-tbl{font-size:11px}.fin-details-pop .fin-sal-tbl td{padding:5px 3px}.fin-details-pop .fin-sal-tbl th{padding:4px 3px;font-size:9.5px}
-.fin-details-pop .fin-sal-tbl .fin-sub-plain{padding:1px 2px}.fin-details-pop .fin-sal-tbl td[data-calc],.fin-details-pop .fin-sal-tbl td[data-calc] *{color:var(--muted)!important;padding-left:2px;white-space:nowrap}.fin-details-pop .fin-sal-tbl td{padding:5px 2px}
+.fin-details-pop .fin-sal-tbl .fin-sub-plain{padding:1px 2px}.fin-details-pop .fin-sal-tbl td[data-calc]:not([data-calc$=":pct"]),.fin-details-pop .fin-sal-tbl td[data-calc]:not([data-calc$=":pct"]) *{color:var(--muted)!important;padding-left:2px;white-space:nowrap}.fin-details-pop .fin-sal-tbl td{padding:5px 2px}
 .fin-details-pop .fin-sal-tbl th{white-space:nowrap;overflow:hidden;text-overflow:clip}
