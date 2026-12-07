@@ -9351,8 +9351,10 @@ function _salChart(){
   rows.forEach((r,i)=>{const m=M[i],xa=X(rt[i]),xb=(rEnd[i]!=null?X(Math.min(rEnd[i],t1)):(i<rows.length-1?X(rt[i+1]):X(t1)))-(i<rows.length-1?1.5:0),w=Math.max(2,xb-xa);
     const tip=`${r.effective_date} · ${r.company}${r.role_title?' — '+r.role_title:''}\nBase ${_salMoney(m.base)} · Bonus ${_salMoney(m.bonus)}`+(m.pct!=null?`\nRaise ${(m.pct*100).toFixed(1)}%`+(m.infl!=null?` · Inflation ${(m.infl*100).toFixed(1)}% · Real ${(m.real*100).toFixed(1)}%`:''):'');
     svg+=`<g><title>${escHtml(tip)}</title><rect x="${xa.toFixed(1)}" y="${Y(m.base)}" width="${w.toFixed(1)}" height="${Math.max(0,Y(0)-Y(m.base))}" fill="#9fdcc0" rx="1.5"/>`
-      +(m.bonus>0?`<rect x="${xa.toFixed(1)}" y="${Y(m.total)}" width="${w.toFixed(1)}" height="${Math.max(0,Y(m.base)-Y(m.total))}" fill="#10b981" rx="1.5"/>`:'')+`</g>`;});
-  rows.forEach((r,i)=>{const m=M[i];if(i&&m.pct!=null)svg+=`<text x="${(X(rt[i])+3).toFixed(1)}" y="${(Y(m.total)-4).toFixed(1)}" font-size="8" font-weight="700" fill="${m.pct>=0?'#0f8f66':'#ef4444'}" stroke="#fff" stroke-width="2.5" paint-order="stroke" stroke-linejoin="round">${m.pct>=0?'+':''}${(m.pct*100).toFixed(1)}%</text>`;});
+      +(m.bonus>0?`<rect x="${xa.toFixed(1)}" y="${Y(m.total)}" width="${w.toFixed(1)}" height="${Math.max(0,Y(m.base)-Y(m.total))}" fill="#10b981" rx="1.5"/>`:'')+`</g>`;
+    if(i&&m.pct!=null){const lbl=`${m.pct>=0?'+':''}${(m.pct*100).toFixed(1)}%`;
+      svg+=w>=26?`<text x="${(xa+w/2).toFixed(1)}" y="${(Y(m.base)+11).toFixed(1)}" text-anchor="middle" font-size="8.5" font-weight="700" fill="${m.pct>=0?'#0b6b4b':'#b91c1c'}">${lbl}</text>`:`<text x="${(xa+w).toFixed(1)}" y="${(Y(m.total)-4).toFixed(1)}" text-anchor="end" font-size="8" font-weight="700" fill="${m.pct>=0?'#0b6b4b':'#b91c1c'}" stroke="#fff" stroke-width="2.5" paint-order="stroke">${lbl}</text>`;}
+  });
   const vp=pts.filter(p=>p.v!=null);
   if(vp.length){
     let d='',pen=false;pts.forEach(p=>{if(p.v==null){pen=false;return;}d+=(pen?'L':'M')+X(p.t).toFixed(1)+','+Y(p.v).toFixed(1)+' ';pen=true;});
