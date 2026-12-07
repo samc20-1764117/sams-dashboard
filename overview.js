@@ -4311,6 +4311,7 @@ function renderUnassigned(){
   if(badge)badge.style.display='none';
   // Show count on objectives header button
   const btn2=document.getElementById('unBadge2');
+  const _corner=document.getElementById('wkUnCorner');if(_corner){_corner.style.display=ts.length?'':'none';_corner.textContent=ts.length||'';_corner.title=ts.length?ts.length+' unassigned task'+(ts.length>1?'s':'')+' — click, then drag onto a day':'';}
   if(btn2){const _cnt=ts.length;btn2.style.display=_cnt?'':'none';btn2.innerHTML=`<span style="font-size:10px;font-weight:600">${_cnt||''}</span>`;btn2.title=_cnt?_cnt+' unassigned tasks':'No unassigned tasks';}
   if(!ts.length){closeUnMenu();}
   const menu=document.getElementById('unMenu');
@@ -4319,17 +4320,17 @@ function renderUnassigned(){
       :`<div style="padding:12px;font-size:10px;color:var(--subtle);text-align:center">All assigned ✓</div>`;
   }
 }
-function toggleUnMenu(){
+function toggleUnMenu(anchor){
   const menu=document.getElementById('unMenu');
   const back=document.getElementById('unMenuBack');
-  const btn=document.getElementById('unBadge2')||document.getElementById('unAssignedBadge');
+  const btn=(anchor&&anchor.getBoundingClientRect)?anchor:(document.getElementById('unBadge2')||document.getElementById('unAssignedBadge'));
   if(!menu||!btn)return;
   if(menu.style.display==='block'){closeUnMenu();return;}
   const ts=sortTasks(st.tasks.filter(t=>!t.due_date&&!t.done&&t.category!=='Long term'&&t.category!=='Weekly Goals'));
   menu.innerHTML=ts.length?ts.map(t=>tRow(t,{cat:true,drag:true,noColor:true})).join('')
     :`<div style="padding:12px;font-size:10px;color:var(--subtle);text-align:center">All assigned ✓</div>`;
   const r=btn.getBoundingClientRect();
-  menu.style.left=Math.max(8,r.left-140)+'px';
+  menu.style.left=(btn.id==='wkUnCorner'?Math.max(8,r.right-300):Math.max(8,r.left-140))+'px';
   menu.style.bottom=(window.innerHeight-r.top+6)+'px';
   menu.style.top='auto';
   menu.style.display='block';

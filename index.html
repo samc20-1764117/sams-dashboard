@@ -16,14 +16,14 @@
 <link rel="stylesheet" href="fonts/dmsans.css?v=1">
 <title>Sam's Dashboard</title>
 <script>
-window._BUILD='20261204c';var BUILD=window._BUILD;
+window._BUILD='20261207a';var BUILD=window._BUILD;
 if(sessionStorage._mReloaded===BUILD);else{
   fetch('/version.json?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
     if(d.v&&d.v!==BUILD){sessionStorage._mReloaded=d.v;location.reload();}
   }).catch(function(){});
 }
 </script>
-<link rel="stylesheet" href="styles.css?v=20261204c">
+<link rel="stylesheet" href="styles.css?v=20261207a">
 <script>(function(){try{var s=JSON.parse(localStorage.getItem('samdash_v7')||'{}');var d=document.documentElement;var isDk=!!(s.cfg&&s.cfg.dark);if(isDk)d.classList.add('init-dark');
   /* Body colors mirrored from THEMES[key].body in features.js (~line 7850) — duplicated here
      since this runs before features.js loads, purely so the native title bar / PWA chrome
@@ -254,7 +254,8 @@ if(sessionStorage._mReloaded===BUILD);else{
     </div>
     </div><!-- row1-right-top -->
     <!-- Week Cal -->
-    <div class="card" style="flex:1;min-height:0;overflow:hidden">
+    <div class="card" style="flex:1;min-height:0;overflow:hidden;position:relative">
+      <button id="wkUnCorner" class="wk-un-corner" style="display:none" onclick="toggleUnMenu(this)" title="Unassigned tasks"></button>
       <div class="wkc-outer">
         <div class="wkc-nav">
           <button class="btn btn-ghost btn-xs" onclick="shiftWk(-1)">←</button>
@@ -1064,9 +1065,9 @@ if(sessionStorage._mReloaded===BUILD);else{
 </div>
 
 <script src="supabase.min.js?v=2110"></script>
-<script src="core.js?v=20261204c"></script>
-<script src="overview.js?v=20261204c"></script>
-<script src="features.js?v=20261204c"></script>
+<script src="core.js?v=20261207a"></script>
+<script src="overview.js?v=20261207a"></script>
+<script src="features.js?v=20261207a"></script>
 <script src="pup-skills.js?v=20260608b"></script>
 <script src="videos.js?v=20260922a"></script>
 
