@@ -9307,9 +9307,15 @@ function _salMetrics(rows){ // rows ascending → per-row calc
 }
 const _salMoney=n=>n==null||isNaN(n)?'—':'$'+Math.round(n).toLocaleString('en-US');
 const _salPct=n=>n==null||isNaN(n)?'—':`<span style="color:${n>=0?'#16a34a':'#ef4444'}">${n>=0?'+':''}${(n*100).toFixed(1)}%</span>`;
+function _salLegend(){
+  if(!_salRows||!_salRows.length)return '<div style="flex:1"></div>';
+  const rows=_salRows.filter(r=>r.base_salary!=null&&r.base_salary!==''),M=_salMetrics(rows),hasBonus=M.some(m=>m.bonus>0),hasLine=!!_salCpiAt(d2s(new Date()));
+  const sw=(c,t)=>`<span style="display:inline-flex;align-items:center;gap:4px"><span style="width:8px;height:8px;border-radius:2px;background:${c};display:inline-block"></span>${t}</span>`;
+  return `<div style="flex:1;display:flex;gap:10px;font-size:9px;color:var(--muted);justify-content:center;align-items:center;flex-wrap:wrap;padding:0 8px">${sw('#9fdcc0','Base')}${hasBonus?sw('#10b981','Bonus'):''}${hasLine?`<span style="display:inline-flex;align-items:center;gap:4px"><span style="width:14px;height:0;border-top:2px solid var(--text);display:inline-block"></span>Base + bonus in today's $</span>`:''}</div>`;
+}
 function _salCardInner(){
   _salPersist();
-  const hdr=`<div class="fin-card-hdr"><div class="fin-card-title">Earnings</div>
+  const hdr=`<div class="fin-card-hdr"><div class="fin-card-title">Earnings</div>${_salLegend()}
     <div style="display:flex;gap:4px;align-items:center"><button class="fin-hist-btn" onclick="openSalPop(true)">History</button><button class="fin-add-btn" onclick="openSalPop()" title="Add salary entry" style="font-size:16px;padding:0 4px;line-height:1">+</button></div></div>`;
   if(_salRows===null)return hdr+`<div style="height:170px"></div>`;
   if(!_salRows.length)return hdr+`<div style="padding:18px 16px;color:var(--muted);font-size:12px">No entries yet — click + to add your first job / raise.</div>`;
@@ -9344,23 +9350,18 @@ function _salChart(){
   // bars: one per salary period (start → next start / today)
   rows.forEach((r,i)=>{const m=M[i],xa=X(rt[i]),xb=(rEnd[i]!=null?X(Math.min(rEnd[i],t1)):(i<rows.length-1?X(rt[i+1]):X(t1)))-(i<rows.length-1?1.5:0),w=Math.max(2,xb-xa);
     const tip=`${r.effective_date} · ${r.company}${r.role_title?' — '+r.role_title:''}\nBase ${_salMoney(m.base)} · Bonus ${_salMoney(m.bonus)}`+(m.pct!=null?`\nRaise ${(m.pct*100).toFixed(1)}%`+(m.infl!=null?` · Inflation ${(m.infl*100).toFixed(1)}% · Real ${(m.real*100).toFixed(1)}%`:''):'');
-    svg+=`<g><title>${escHtml(tip)}</title><rect x="${xa.toFixed(1)}" y="${Y(m.base)}" width="${w.toFixed(1)}" height="${Math.max(0,Y(0)-Y(m.base))}" fill="var(--accent)" opacity=".85" rx="1.5"/>`
-      +(m.bonus>0?`<rect x="${xa.toFixed(1)}" y="${Y(m.total)}" width="${w.toFixed(1)}" height="${Math.max(0,Y(m.base)-Y(m.total))}" fill="#10b981" opacity=".8" rx="1.5"/>`:'')+`</g>`;});
+    svg+=`<g><title>${escHtml(tip)}</title><rect x="${xa.toFixed(1)}" y="${Y(m.base)}" width="${w.toFixed(1)}" height="${Math.max(0,Y(0)-Y(m.base))}" fill="#9fdcc0" rx="1.5"/>`
+      +(m.bonus>0?`<rect x="${xa.toFixed(1)}" y="${Y(m.total)}" width="${w.toFixed(1)}" height="${Math.max(0,Y(m.base)-Y(m.total))}" fill="#10b981" rx="1.5"/>`:'')+`</g>`;});
+  rows.forEach((r,i)=>{const m=M[i];if(i&&m.pct!=null)svg+=`<text x="${(X(rt[i])+3).toFixed(1)}" y="${(Y(m.total)-4).toFixed(1)}" font-size="8" font-weight="700" fill="${m.pct>=0?'#0f8f66':'#ef4444'}" stroke="#fff" stroke-width="2.5" paint-order="stroke" stroke-linejoin="round">${m.pct>=0?'+':''}${(m.pct*100).toFixed(1)}%</text>`;});
   const vp=pts.filter(p=>p.v!=null);
   if(vp.length){
     let d='',pen=false;pts.forEach(p=>{if(p.v==null){pen=false;return;}d+=(pen?'L':'M')+X(p.t).toFixed(1)+','+Y(p.v).toFixed(1)+' ';pen=true;});
-    svg+=`<path d="${d}" fill="none" stroke="var(--text)" stroke-width="1.8" stroke-linejoin="round"/>`;
+    svg+=`<path d="${d}" fill="none" stroke="#fff" stroke-width="4.2" stroke-linejoin="round" opacity=".85"/><path d="${d}" fill="none" stroke="var(--text)" stroke-width="1.6" stroke-linejoin="round"/>`;
     const lp=vp[vp.length-1];svg+=`<circle cx="${X(lp.t)}" cy="${Y(lp.v)}" r="2.8" fill="var(--text)"/><text x="${X(t1)+5}" y="${Y(lp.v)+3}" font-size="8.5" font-weight="600" fill="var(--text)">${k(lp.v)}</text>`;
   }
-  const lm=M[M.length-1];if(!vp.length||Math.abs(Y(lm.total)-Y(vp[vp.length-1].v))>=12)svg+=`<text x="${X(t1)+5}" y="${Y(lm.total)+3}" font-size="8.5" font-weight="600" fill="${hasBonus?'#10b981':'var(--accent)'}">${k(lm.total)}</text>`;
+  const lm=M[M.length-1];if(!vp.length||Math.abs(Y(lm.total)-Y(vp[vp.length-1].v))>=12)svg+=`<text x="${X(t1)+5}" y="${Y(lm.total)+3}" font-size="8.5" font-weight="600" fill="${hasBonus?'#10b981':'#5fbf97'}">${k(lm.total)}</text>`;
   svg+='</svg>';
-  const sw=(c,t)=>`<span style="display:inline-flex;align-items:center;gap:4px"><span style="width:8px;height:8px;border-radius:2px;background:${c};display:inline-block"></span>${t}</span>`;
-  const head=`<div style="display:flex;gap:12px;font-size:9px;color:var(--muted);margin:0 0 4px;justify-content:center;flex-wrap:wrap">${sw('var(--accent)','Base')}${hasBonus?sw('#10b981','Bonus'):''}${vp.length?`<span style="display:inline-flex;align-items:center;gap:4px"><span style="width:14px;height:0;border-top:2px solid var(--text);display:inline-block"></span>Base + bonus in today's $</span>`:''}</div>`;
-  let sum='';
-  if(M.length>1&&nowCpi){const p=M[M.length-1].base/M[0].base-1,c0=_salCpiAt(rows[0].effective_date),inf=c0?nowCpi/c0-1:null;
-    if(inf!=null){const g=x=>(x>=0?'+':'')+(x*100).toFixed(0)+'%',rl=(1+p)/(1+inf)-1;
-      sum=`<div style="text-align:center;font-size:10px;color:var(--muted);margin-top:4px">Base <b style="color:var(--text)">${g(p)}</b> since ${_salDateDis(rows[0].effective_date)} · inflation <b style="color:var(--text)">${g(inf)}</b> · after inflation <b style="color:var(--text)">${g(rl)}</b></div>`;}}
-  return head+svg+sum;
+  return svg;
 }
 // ── Salary history popup (mirrors Purchase History popup: open/close/Esc/outside-click/always-editable cells) ──
 // `+` opens the popup AND adds a blank row at the top focused on Company (start date defaults to today) — one click, start typing.
@@ -9435,13 +9436,13 @@ function _salPopRender(){
     const calc=(k,extra)=>`<td style="text-align:right;${k==='pct'?'':'color:var(--muted)'}${extra||''}" class="fin-num" data-calc="${id}:${k}">${_salCalcTxt(x,k)}</td>`;
     return `<tr class="fin-row" data-sal-row="${id}"><td>${_salCell(r,'effective_date')}</td><td>${_salCell(r,'end_date')}</td><td>${_salCell(r,'company')}</td><td>${_salCell(r,'role_title')}</td>
       <td style="text-align:right" class="fin-num">${_salCell(r,'base_salary')}</td>${calc('pct')}${calc('infl')}${calc('real')}
-      <td style="text-align:right;border-left:1px solid rgba(128,128,128,.2)" class="fin-num">${_salCell(r,'bonus_pct')}</td><td style="text-align:right" class="fin-num">${_salCell(r,'bonus_date')}</td>
+      <td style="text-align:right;border-left:1px solid rgba(128,128,128,.09)" class="fin-num">${_salCell(r,'bonus_pct')}</td><td style="text-align:right" class="fin-num">${_salCell(r,'bonus_date')}</td>
       ${calc('bonus')}
       <td style="width:24px;padding:4px 4px;position:relative">${id==='new'?'':`<button class="delbtn" style="transform:none" onclick="_salDel(${Number(id)},this)">&#x2715;</button>`}</td></tr>`;}).join('');
   const act=document.activeElement&&document.activeElement.closest?document.activeElement.closest('#finSalPop [data-sf]'):null;
   const keep=act?{id:act.dataset.sid,f:act.dataset.sf}:null;
   pop.innerHTML=`<div class="fin-card-hdr" style="position:relative"><span class="fin-card-title">Salary History</span><div style="display:flex;gap:4px;align-items:center"><button class="fin-add-btn fin-ph-icon-btn" onclick="_salAddRow()" title="Add">+</button><button class="fin-add-btn fin-ph-icon-btn fin-ph-close-btn" onclick="closeSalPop()" style="opacity:.6" title="Close">&#x2715;</button></div></div>
-    <div class="fin-details-scroll"><table class="fin-tbl fin-sal-tbl" style="table-layout:fixed;width:100%"><colgroup><col style="width:44px"/><col style="width:44px"/><col style="width:40px"/><col style="width:66px"/><col style="width:60px"/><col style="width:44px"/><col style="width:34px"/><col style="width:44px"/><col style="width:40px"/><col style="width:36px"/><col style="width:52px"/><col style="width:22px"/></colgroup><thead><tr><th style="text-align:left">Start*</th><th style="text-align:left">End</th><th style="text-align:left">Company*</th><th style="text-align:left">Role</th><th style="text-align:right">Base</th><th style="text-align:right;color:var(--muted)">Raise</th><th style="text-align:right;color:var(--muted)">Infl.</th><th style="text-align:right;color:var(--muted)">Real</th><th style="text-align:right;border-left:1px solid rgba(128,128,128,.2)">Bonus %</th><th style="text-align:right">Paid on</th><th style="text-align:right;color:var(--muted)">Bonus $</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
+    <div class="fin-details-scroll"><table class="fin-tbl fin-sal-tbl" style="table-layout:fixed;width:100%"><colgroup><col style="width:44px"/><col style="width:44px"/><col style="width:40px"/><col style="width:66px"/><col style="width:60px"/><col style="width:44px"/><col style="width:34px"/><col style="width:44px"/><col style="width:40px"/><col style="width:36px"/><col style="width:52px"/><col style="width:22px"/></colgroup><thead><tr><th style="text-align:left">Start*</th><th style="text-align:left">End</th><th style="text-align:left">Company*</th><th style="text-align:left">Role</th><th style="text-align:right">Base</th><th style="text-align:right;color:var(--muted)">Raise</th><th style="text-align:right;color:var(--muted)">Infl.</th><th style="text-align:right;color:var(--muted)">Real</th><th style="text-align:right;border-left:1px solid rgba(128,128,128,.09)">Bonus %</th><th style="text-align:right">Paid on</th><th style="text-align:right;color:var(--muted)">Bonus $</th><th></th></tr></thead><tbody>${rows}</tbody></table></div>`;
   if(keep){const el=pop.querySelector(`[data-sid="${keep.id}"][data-sf="${keep.f}"]`);if(el)el.focus();}
 }
 async function _salPopField(el){
