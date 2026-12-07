@@ -9309,7 +9309,7 @@ const _salMoney=n=>n==null||isNaN(n)?'—':'$'+Math.round(n).toLocaleString('en-
 const _salPct=n=>n==null||isNaN(n)?'—':`<span style="color:${n>=0?'#16a34a':'#ef4444'}">${n>=0?'+':''}${(n*100).toFixed(1)}%</span>`;
 function _salLegend(){
   if(!_salRows||!_salRows.length)return '<div style="flex:1"></div>';
-  const rows=_salRows.filter(r=>r.base_salary!=null&&r.base_salary!==''),M=_salMetrics(rows),hasBonus=M.some(m=>m.bonus>0),hasLine=!!_salCpiAt(d2s(new Date()));
+  const rows=_salRows.filter(r=>r.base_salary!=null&&r.base_salary!==''),M=_salMetrics(rows),hasBonus=M.some(m=>m.bonus>0),hasLine=false;
   const sw=(c,t)=>`<span style="display:inline-flex;align-items:center;gap:4px"><span style="width:8px;height:8px;border-radius:2px;background:${c};display:inline-block"></span>${t}</span>`;
   return `<div style="flex:1;display:flex;gap:10px;font-size:9px;color:var(--muted);justify-content:center;align-items:center;flex-wrap:wrap;padding:0 8px">${sw('#c6ecda','Base')}${hasBonus?sw('#5fd3a6','Bonus'):''}${hasLine?`<span style="display:inline-flex;align-items:center;gap:4px"><span style="width:14px;height:0;border-top:2px solid var(--text);display:inline-block"></span>Base + bonus in today's $</span>`:''}</div>`;
 }
