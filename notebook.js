@@ -17,7 +17,7 @@ function renderLearnPage(){
   let list=pinned.length?`<div class="lrn-grp">★ Flagged</div>${pinned.map(item).join('')}`:'';
   ['learning','want','learned'].forEach(k=>{const a=d.topics.filter(t=>t.status===k&&!t.pinned);if(a.length)list+=`<div class="lrn-grp">${_lrnSt[k]}</div>${a.map(item).join('')}`;});
   host.innerHTML=`<div class="lrn-wrap"><div class="lrn-side"><button class="lrn-new" onclick="_lrnAdd()">+ New topic</button><div class="lrn-list">${list||'<div class="lrn-empty">Nothing yet</div>'}</div>
-    <div class="lrn-foot"><button class="fin-hist-btn" onclick="_lrnExport('md')">Export .md</button><button class="fin-hist-btn" onclick="_lrnExport('json')">Backup</button><button class="fin-hist-btn" onclick="_lrnImport()">Import</button></div></div>
+    <div class="lrn-foot"><button class="fin-hist-btn" onclick="_lrnExport()" title="Saves all your notes as one file you can keep in iCloud">Download notes</button></div></div>
     <div class="lrn-main">${_lrnPage()}</div></div>`;
 }
 function _lrnSort(a,b){return (b.pinned?1:0)-(a.pinned?1:0)||String(b.created).localeCompare(String(a.created));}
@@ -46,7 +46,6 @@ function _lrnDelEntry(i){const t=_lrnTopic();if(t){t.entries.splice(i,1);_lrnSav
 function _lrnDelRes(i){const t=_lrnTopic();if(t){t.resources.splice(i,1);_lrnSave();renderLearnPage();}}
 function _lrnDelTopic(){const t=_lrnTopic();if(!t||!confirm('Delete "'+(t.title||'Untitled')+'" and all its notes?'))return;_lrn.topics=_lrn.topics.filter(x=>x!==t);_lrnSel=null;_lrnSave();renderLearnPage();}
 function _lrnDl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
-function _lrnExport(kind){const d=_lrnLoad();if(kind==='json')return _lrnDl('learning-backup.json',JSON.stringify(d,null,1),'application/json');
+function _lrnExport(){const d=_lrnLoad();
   const md=d.topics.slice().sort(_lrnSort).map(t=>`# ${t.pinned?'★ ':''}${t.title||'Untitled'}\n*${_lrnSt[t.status]}*\n\n${t.why?'**Why:** '+t.why+'\n\n':''}${t.entries.map(e=>`## ${e.date}\n${e.text}\n`).join('\n')}${t.resources.length?'\n### Resources\n'+t.resources.map(r=>'- '+r).join('\n')+'\n':''}`).join('\n---\n\n');
   _lrnDl('Learning.md',md,'text/markdown');}
-function _lrnImport(){const i=document.createElement('input');i.type='file';i.accept='.json';i.onchange=()=>{const f=i.files[0];if(!f)return;f.text().then(x=>{try{const j=JSON.parse(x);if(!Array.isArray(j.topics))throw 0;if(!confirm('Replace current Learning notes with this backup?'))return;_lrn=j;_lrnSel=null;_lrnSave();renderLearnPage();}catch(e){alert('Not a valid backup file');}});};i.click();}
