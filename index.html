@@ -16,14 +16,14 @@
 <link rel="stylesheet" href="fonts/dmsans.css?v=1">
 <title>Sam's Dashboard</title>
 <script>
-window._BUILD='20261208a';var BUILD=window._BUILD;
+window._BUILD='20261210a';var BUILD=window._BUILD;
 if(sessionStorage._mReloaded===BUILD);else{
   fetch('/version.json?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
     if(d.v&&d.v!==BUILD){sessionStorage._mReloaded=d.v;location.reload();}
   }).catch(function(){});
 }
 </script>
-<link rel="stylesheet" href="styles.css?v=20261208a">
+<link rel="stylesheet" href="styles.css?v=20261210a">
 <script>(function(){try{var s=JSON.parse(localStorage.getItem('samdash_v7')||'{}');var d=document.documentElement;var isDk=!!(s.cfg&&s.cfg.dark);if(isDk)d.classList.add('init-dark');
   /* Body colors mirrored from THEMES[key].body in features.js (~line 7850) — duplicated here
      since this runs before features.js loads, purely so the native title bar / PWA chrome
@@ -83,6 +83,7 @@ if(sessionStorage._mReloaded===BUILD);else{
     <a class="nav-item" data-page="recipes" href="#recipes" onclick="event.preventDefault();showPage('recipes')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 4.5A1.5 1.5 0 0 1 5.5 3H11v17H5.5A1.5 1.5 0 0 1 4 18.5z"/><path d="M20 4.5A1.5 1.5 0 0 0 18.5 3H13v17h5.5a1.5 1.5 0 0 0 1.5-1.5z"/></svg>Recipes</a>
     <a class="nav-item" data-page="pups" href="#pups" onclick="event.preventDefault();showPage('pups')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><ellipse cx="8.6" cy="5.6" rx="1.9" ry="2.6"/><ellipse cx="15.4" cy="5.6" rx="1.9" ry="2.6"/><ellipse cx="3.7" cy="9.8" rx="1.6" ry="1.9"/><ellipse cx="20.3" cy="9.8" rx="1.6" ry="1.9"/><path d="M6.3,16.6 C6.3,13.8 8.7,12.3 12,12.3 C15.3,12.3 17.7,13.8 17.7,16.6 C17.7,20 14.5,22.2 12,22.2 C9.5,22.2 6.3,20 6.3,16.6 Z"/></svg>Pups</a>
     <a class="nav-item" data-page="cinema" href="#cinema" onclick="event.preventDefault();showPage('cinema')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"/><line x1="7" y1="2" x2="7" y2="22"/><line x1="17" y1="2" x2="17" y2="22"/><line x1="2" y1="12" x2="22" y2="12"/><line x1="2" y1="7" x2="7" y2="7"/><line x1="2" y1="17" x2="7" y2="17"/><line x1="17" y1="17" x2="22" y2="17"/><line x1="17" y1="7" x2="22" y2="7"/></svg>Cinema</a>
+    <a class="nav-item" data-page="learn" href="#learn" onclick="event.preventDefault();showPage('learn')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z"/></svg>Learning</a>
     <a class="nav-item" data-page="ideas" href="#ideas" onclick="event.preventDefault();showPage('ideas')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7c.5.4.9 1.1.9 1.8v.5h6.2v-.5c0-.7.4-1.4.9-1.8A7 7 0 0 0 12 2z"/></svg>Ideas</a>
     <a class="nav-item" data-page="finance" href="#finance" onclick="event.preventDefault();showPage('finance')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>Finance</a>
     <a class="nav-item" data-page="habits" href="#habits" onclick="event.preventDefault();showPage('habits')"><svg class="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2v4M12 18v4M4.9 4.9l2.8 2.8M16.3 16.3l2.8 2.8M2 12h4M18 12h4M4.9 19.1l2.8-2.8M16.3 7.7l2.8-2.8"/><circle cx="12" cy="12" r="4"/></svg>Habits</a>
@@ -596,6 +597,7 @@ if(sessionStorage._mReloaded===BUILD);else{
 <div class="page" id="page-pups" style="padding:60px clamp(12px,3vw,56px) 24px clamp(12px,3vw,56px)"></div>
 <div class="page" id="page-finance" style="padding:60px clamp(12px,3vw,56px) 24px clamp(12px,3vw,56px);width:100%;box-sizing:border-box"><div class="ov-topbar"><div class="ov-topbar-left"><span class="ov-topbar-label">Finance</span><span class="ov-topbar-dot"></span></div><span class="ov-topbar-date topbar-date"></span><div class="ov-topbar-right"><span class="ov-topbar-dot"></span><span class="ov-topbar-time topbar-time"></span></div></div><div id="finPageContent" style="margin-top:20px;flex:1;min-height:0;display:flex;flex-direction:column"></div></div>
 <div class="page" id="page-recipes" style="padding:60px clamp(12px,3vw,56px) 24px clamp(12px,3vw,56px);width:100%;box-sizing:border-box"></div>
+<div class="page" id="page-learn" style="padding:60px clamp(12px,3vw,56px) 24px clamp(12px,3vw,56px);width:100%;box-sizing:border-box"><div class="ov-topbar"><div class="ov-topbar-left"><span class="ov-topbar-label">Learning</span><span class="ov-topbar-dot"></span></div><span class="ov-topbar-date topbar-date"></span><div class="ov-topbar-right"><span class="ov-topbar-dot"></span><span class="ov-topbar-time topbar-time"></span></div></div><div id="learnPageContent" style="margin-top:20px"></div></div>
 <div class="page" id="page-notes" style="padding:clamp(12px,3vw,56px);padding-top:60px"><div class="ov-topbar"><div class="ov-topbar-left"><span class="ov-topbar-label">📝 Notes</span><span class="ov-topbar-dot"></span></div><span class="ov-topbar-date topbar-date"></span><div class="ov-topbar-right"><span class="ov-topbar-dot"></span><span class="ov-topbar-time topbar-time"></span></div></div></div>
 <div class="page" id="page-guide" style="padding:60px clamp(12px,3vw,56px) 24px clamp(12px,3vw,56px);overflow-y:auto;-webkit-overflow-scrolling:touch;max-height:100vh;box-sizing:border-box"><div id="guideContent"></div></div>
 <div class="page" id="page-videos"></div>
@@ -1065,11 +1067,12 @@ if(sessionStorage._mReloaded===BUILD);else{
 </div>
 
 <script src="supabase.min.js?v=2110"></script>
-<script src="core.js?v=20261208a"></script>
-<script src="overview.js?v=20261208a"></script>
-<script src="features.js?v=20261208a"></script>
+<script src="core.js?v=20261210a"></script>
+<script src="overview.js?v=20261210a"></script>
+<script src="features.js?v=20261210a"></script>
 <script src="pup-skills.js?v=20260608b"></script>
 <script src="videos.js?v=20260922a"></script>
+<script src="notebook.js?v=20261210a"></script>
 
 <!-- iPad touch layer — OPT-IN ONLY. Loads nothing unless the URL has ?ipadtest=1.
      Normal laptop/iPad use is completely unaffected. Remove this block to fully disable. -->
