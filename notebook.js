@@ -1,23 +1,38 @@
 // Notebook pages (Learning, later Crafts/Inspiration/Quotes). LOCAL ONLY — never sent to Supabase.
-// Stored in localStorage (persists inside the DockClock window); Export buttons write .md/.json to drop in iCloud.
+// Source of truth = iCloud Drive/Dashboard Notes/Learning.json (+ readable Learning.md), written through DockClock's native nbFile bridge.
+// localStorage is only a cache/fallback (plain browser has no bridge).
 let _lrn=null,_lrnSel=null,_lrnT=null;
 const _lrnSt={want:'Want to learn',learning:'Learning',learned:'Learned'};
 function _lrnLoad(){if(_lrn)return _lrn;try{_lrn=JSON.parse(localStorage.getItem('_nbLearn')||'null');}catch(e){}if(!_lrn||!Array.isArray(_lrn.topics))_lrn={topics:[]};return _lrn;}
-function _lrnSave(){try{localStorage.setItem('_nbLearn',JSON.stringify(_lrn));}catch(e){}}
+let _lrnSynced=false,_lrnPT=null,_lrnMsg='';
+const _nbBr=()=>window.webkit&&webkit.messageHandlers&&webkit.messageHandlers.nbFile;
+function _nbCall(op,name,text){const b=_nbBr();return b?b.postMessage({op,name,text}):Promise.reject('nobridge');}
+function _lrnSave(){try{localStorage.setItem('_nbLearn',JSON.stringify(_lrn));}catch(e){}_lrnPush();}
+function _lrnPush(){if(!_lrnSynced||!_nbBr())return;clearTimeout(_lrnPT);_lrnPT=setTimeout(()=>{_nbCall('write','Learning.json',JSON.stringify(_lrn,null,1)).then(()=>_nbCall('write','Learning.md',_lrnMd())).then(()=>_lrnStatusMsg('Saved to iCloud')).catch(e=>_lrnStatusMsg('iCloud save failed'));},400);}
+function _lrnStatusMsg(m){_lrnMsg=m;const e=document.getElementById('lrnMsg');if(e)e.textContent=m;}
+function _lrnSync(){
+  if(!_nbBr()){_lrnStatusMsg('Saved on this browser only (open in DockClock for iCloud)');return;}
+  _nbCall('read','Learning.json').then(t=>{
+    let j=null;try{j=t?JSON.parse(t):null;}catch(e){}
+    if(j&&Array.isArray(j.topics)){_lrn=j;try{localStorage.setItem('_nbLearn',JSON.stringify(_lrn));}catch(e){}_lrnSynced=true;_lrnStatusMsg('Synced with iCloud');if(!_lrnTopic())_lrnSel=null;renderLearnPage();}
+    else{_lrnSynced=true;_lrnPush();_lrnStatusMsg('Saved to iCloud');}
+  }).catch(e=>_lrnStatusMsg('iCloud unavailable — saved locally'));
+}
 function _lrnSaveSoon(){clearTimeout(_lrnT);_lrnT=setTimeout(_lrnSave,300);}
 function _lrnTopic(){const d=_lrnLoad();return d.topics.find(t=>t.id===_lrnSel)||null;}
 const _lrnUid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 const _lrnToday=()=>new Date().toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+let _lrnSyncStarted=false;
 function renderLearnPage(){
   const host=document.getElementById('learnPageContent');if(!host)return;
-  const d=_lrnLoad();
+  const d=_lrnLoad();if(!_lrnSyncStarted){_lrnSyncStarted=true;_lrnSync();}
   if(!_lrnTopic())_lrnSel=(d.topics.slice().sort(_lrnSort)[0]||{}).id||null;
   const item=t=>`<div class="lrn-item${t.id===_lrnSel?' on':''}" onclick="_lrnPick('${t.id}')"><span class="lrn-star${t.pinned?' on':''}" onclick="event.stopPropagation();_lrnPin('${t.id}')" title="Flag">${t.pinned?'★':'☆'}</span><span class="lrn-it">${escHtml(t.title||'Untitled')}</span><span class="lrn-ct">${t.entries.length||''}</span></div>`;
   const pinned=d.topics.filter(t=>t.pinned);
   let list=pinned.length?`<div class="lrn-grp">★ Flagged</div>${pinned.map(item).join('')}`:'';
   ['learning','want','learned'].forEach(k=>{const a=d.topics.filter(t=>t.status===k&&!t.pinned);if(a.length)list+=`<div class="lrn-grp">${_lrnSt[k]}</div>${a.map(item).join('')}`;});
   host.innerHTML=`<div class="lrn-wrap"><div class="lrn-side"><button class="lrn-new" onclick="_lrnAdd()">+ New topic</button><div class="lrn-list">${list||'<div class="lrn-empty">Nothing yet</div>'}</div>
-    <div class="lrn-foot"><button class="fin-hist-btn" onclick="_lrnExport()" title="Saves all your notes as one file you can keep in iCloud">Download notes</button></div></div>
+    <div class="lrn-foot" id="lrnMsg">${escHtml(_lrnMsg)}</div></div>
     <div class="lrn-main">${_lrnPage()}</div></div>`;
 }
 function _lrnSort(a,b){return (b.pinned?1:0)-(a.pinned?1:0)||String(b.created).localeCompare(String(a.created));}
@@ -45,7 +60,4 @@ function _lrnEntryKey(e,i){if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)){e.prevent
 function _lrnDelEntry(i){const t=_lrnTopic();if(t){t.entries.splice(i,1);_lrnSave();renderLearnPage();}}
 function _lrnDelRes(i){const t=_lrnTopic();if(t){t.resources.splice(i,1);_lrnSave();renderLearnPage();}}
 function _lrnDelTopic(){const t=_lrnTopic();if(!t||!confirm('Delete "'+(t.title||'Untitled')+'" and all its notes?'))return;_lrn.topics=_lrn.topics.filter(x=>x!==t);_lrnSel=null;_lrnSave();renderLearnPage();}
-function _lrnDl(name,text,type){const a=document.createElement('a');a.href=URL.createObjectURL(new Blob([text],{type}));a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(a.href),2000);}
-function _lrnExport(){const d=_lrnLoad();
-  const md=d.topics.slice().sort(_lrnSort).map(t=>`# ${t.pinned?'★ ':''}${t.title||'Untitled'}\n*${_lrnSt[t.status]}*\n\n${t.why?'**Why:** '+t.why+'\n\n':''}${t.entries.map(e=>`## ${e.date}\n${e.text}\n`).join('\n')}${t.resources.length?'\n### Resources\n'+t.resources.map(r=>'- '+r).join('\n')+'\n':''}`).join('\n---\n\n');
-  _lrnDl('Learning.md',md,'text/markdown');}
+function _lrnMd(){return _lrnLoad().topics.slice().sort(_lrnSort).map(t=>`# ${t.pinned?'★ ':''}${t.title||'Untitled'}\n*${_lrnSt[t.status]}*\n\n${t.why?'**Why:** '+t.why+'\n\n':''}${t.entries.map(e=>`## ${e.date}\n${e.text}\n`).join('\n')}${t.resources.length?'\n### Resources\n'+t.resources.map(r=>'- '+r).join('\n')+'\n':''}`).join('\n---\n\n');}

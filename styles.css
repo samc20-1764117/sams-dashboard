@@ -2319,3 +2319,4 @@ body.theme-modern.dark .cat-sel-trigger span:last-child{background-image:url("da
 .lrn-ent{border-left:2px solid rgba(109,95,230,.35);padding:2px 0 2px 12px;margin:0 0 12px}.lrn-ent-d{display:flex;gap:8px;font-size:10.5px;font-weight:600;color:var(--muted)}
 .lrn-res{display:flex;align-items:center;gap:6px}.lrn-res .lrn-ed{flex:1;font-size:12.5px}
 .lrn-empty,.lrn-blank{font-size:12px;color:var(--muted);padding:6px}.lrn-blank{padding:40px;text-align:center}
+.lrn-foot{font-size:10.5px;color:var(--muted);line-height:1.4}
