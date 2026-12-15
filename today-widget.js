@@ -29,20 +29,58 @@
         } finally { checking = false; }
       }
       if (!enabled || !latest) return;
-      const snapshot = latest, key = JSON.stringify(snapshot);
+      if (!latest.nearby) {
+        const nearby = adjacentDates();
+        if (nearby) latest = {...latest,nearby};
+      }
+      const owner = _userId, input = latest, key = JSON.stringify(input);
       if (key === sent) return;
-      const {error} = await _sbClient.from('today_widget')
-        .update({snapshot, updated_at:new Date().toISOString()}).eq('user_id',_userId);
-      if (!error) sent = key;
+      // A desktop session can render Today but not invoke the mobile date model.
+      // Merge its current-day update without clobbering adjacent snapshots from mobile.
+      for (let attempt = 0; attempt < 2; attempt++) {
+        const {data:row,error:readError} = await _sbClient.from('today_widget')
+          .select('snapshot,updated_at').eq('user_id',owner).maybeSingle();
+        if (readError || !row || _userId !== owner) return;
+        const keep = row.snapshot?.date === input.date ? row.snapshot.nearby : undefined;
+        const snapshot = input.nearby || !keep ? input : {...input,nearby:keep};
+        const {error,data} = await _sbClient.from('today_widget')
+          .update({snapshot, updated_at:new Date().toISOString()})
+          .eq('user_id',owner).eq('updated_at',row.updated_at).select('user_id');
+        if (error) return;
+        if (data?.length) { sent = key; break; }
+      }
     } catch { /* Never interrupt dashboard rendering. */ }
     finally { sending = false; }
   }
+  function snapshotFor(date, sorted, done, total) {
+    return {date,done,total,items:sorted.filter(t => !t.done).slice(0,7).map(t => ({
+      title:String(t.name || '').replace(/[\x00-\x1f\x7f]/g,' ').trim().slice(0,90),
+      color:catColor(t),important:Boolean(t.important)
+    }))};
+  }
+  function adjacentDates() {
+    if (typeof mGetTodayTasks !== 'function' || typeof _mTodayOffset !== 'number') return null;
+    const prev = _mTodayOffset, days = {};
+    try {
+      for (const n of [-1,1]) {
+        _mTodayOffset = n;
+        const ds = _mTodayDateStr();
+        const sorted = mGetTodayTasks().filter(t => t._type !== 'pup' || t.due_date === ds);
+        const countable = sorted.filter(t => !_mNoCheck(t));
+        days[ds] = snapshotFor(ds,sorted,countable.filter(t=>t.done).length,countable.length);
+      }
+      return days;
+    } catch { return null; }
+    finally { _mTodayOffset = prev; }
+  }
   window.updateTodayWidget = (date, sorted, done, total) => {
     if (date !== currentDate()) return;
-    latest = {date, done, total, items: sorted.filter(t => !t.done).slice(0,7).map(t => ({
-      title:String(t.name || '').trim().slice(0,120), color:catColor(t),
-      important:Boolean(t.important)
-    }))};
+    latest = snapshotFor(date,sorted,done,total);
+    // No adjacent data is calculated or uploaded until pairing is enabled.
+    if (enabled) {
+      const nearby = adjacentDates();
+      if (nearby) latest.nearby = nearby;
+    }
     if (JSON.stringify(latest) !== sent) {
       clearTimeout(timer);
       timer=setTimeout(sync,650);

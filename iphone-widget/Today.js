@@ -1,7 +1,7 @@
 // Variables used by Scriptable.
 // icon-color: mint-green; icon-glyph: calendar-day;
 const KEY = 'sam-dashboard-today-v1';
-const HOME = 'https://sams-dashboard.pages.dev/mobile-today.html';
+const HOME = 'https://dev.sams-dashboard.pages.dev/mobile';
 let pair;
 try { pair = Keychain.contains(KEY) ? JSON.parse(Keychain.get(KEY)) : null; } catch {}
 if (config.runsInApp && !pair) {
@@ -31,33 +31,82 @@ if(pair) try {
   data=await rq.loadJSON();
   if(!data?.snapshot || !Array.isArray(data.snapshot.items)) message='Open Dashboard to refresh or re-pair.';
 } catch {message='Couldn’t refresh. Tap to open Dashboard.';}
-const s=data?.snapshot;
+const root=data?.snapshot;
+const NAV='sam-dashboard-today-nav-v1';
+const current=String(root?.date || '');
+function shiftedDate(date,n) {
+  const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);
+  return d.toISOString().slice(0,10);
+}
+let offset=0;
+if (root && config.widgetFamily!=='small') {
+  try {
+    const old=Keychain.contains(NAV)?JSON.parse(Keychain.get(NAV)):null;
+    if(old?.day===current && [-1,0,1].includes(old.offset))offset=old.offset;
+    const action=typeof args!=='undefined'?args.widgetAction?.id:null;
+    const next=action==='previous'?Math.max(-1,offset-1):
+      action==='next'?Math.min(1,offset+1):action==='today'?0:offset;
+    if(next!==offset)Keychain.set(NAV,JSON.stringify({day:current,offset:next}));
+    offset=next;
+  } catch {}
+}
+const s=offset?root?.nearby?.[shiftedDate(current,offset)]:root;
 const h=w.addStack();h.centerAlignContent();
-label(h,'Today',19,'#38261C',true);h.addSpacer();
+function nav(parent,symbol,title,id) {
+  const n=parent.addStack();n.centerAlignContent();n.size=new Size(19,23);
+  if(typeof n.setAction==='function') {
+    label(n,symbol,17,'#38261C',true);n.setAction(title,{id});
+  } else if(typeof parent.addButton==='function') {
+    // Older versions without inline stack actions can still use a native button.
+    n.addButton(symbol,{id});
+  }
+}
+const inter=Boolean(root && config.widgetFamily!=='small'&&
+ (typeof h.setAction==='function'||typeof h.addButton==='function'));
+if(inter && offset>-1){nav(h,'‹','Previous day','previous');h.addSpacer(3);}
+const head=h.addStack();head.centerAlignContent();
+label(head,offset<0?'Yesterday':offset>0?'Tomorrow':'Today',18,'#38261C',true);
+if(inter && offset && typeof head.setAction==='function')head.setAction('Return to today',{id:'today'});
+if(inter && offset<1){h.addSpacer(3);nav(h,'›','Next day','next');}
+h.addSpacer();
+if(root && !s)message='Open Today on the mobile test dashboard to sync this day.';
 if(s) {
-  const c=new DrawContext();c.size=new Size(36,36);c.opaque=false;c.respectScreenScale=true;
-  c.setLineWidth(3.5);c.setStrokeColor(new Color('#D8EEDF'));c.strokeEllipse(new Rect(3,3,30,30));
-  const p=new Path();const fraction=s.total?Math.max(0,Math.min(1,s.done/s.total)):1;
-  for(let i=0;i<=Math.round(64*fraction);i++){const a=-Math.PI/2+i*2*Math.PI/64,pt=new Point(18+15*Math.cos(a),18+15*Math.sin(a));i?p.addLine(pt):p.move(pt);}
-  c.setStrokeColor(new Color('#20A56F'));c.addPath(p);c.strokePath();
-  c.setTextAlignedCenter();c.setFont(Font.semiboldSystemFont(9));c.setTextColor(new Color('#098E66'));c.drawTextInRect(s.done+'/'+s.total,new Rect(0,12,36,14));
-  h.addImage(c.getImage()).imageSize=new Size(32,32);
-  w.addSpacer(3);
-  const limit=config.widgetFamily==='small'?2:config.widgetFamily==='large'?7:3;
-  if(!s.items.length)label(w,s.total?'All done for today':'No plans today',13,'#8B796B',true);
-  for(const item of s.items.slice(0,limit)) {
-    const row=w.addStack();row.centerAlignContent();if(item.important){row.backgroundColor=new Color('#FCF4D8');row.cornerRadius=5;}
-    label(row,'▏',13,/^#[0-9a-f]{6}$/i.test(item.color)?item.color:'#B2A395',true);
-    label(row,'○',11,'#A59A91');row.addSpacer(5);label(row,String(item.title),13,'#38261C',Boolean(item.important));
-    w.addSpacer(2);
+  label(h,s.done+' / '+s.total+' done',11,'#69594D',true);
+  w.addSpacer(8);
+  const family=config.widgetFamily || 'medium';
+  const twoColumns=family==='medium';
+  const limit=family==='small'?2:7;
+  const items=s.items.slice(0,limit);
+  function taskRow(parent,item) {
+    const row=parent.addStack();
+    row.centerAlignContent();
+    if(twoColumns)row.size=new Size(0,19);
+    const marker=row.addStack();marker.size=new Size(14,16);
+    label(marker,item.important?'★':'○',12,'#69594D',Boolean(item.important));
+    row.addSpacer(3);
+    label(row,String(item.title),13,'#38261C',Boolean(item.important));
+    if(!twoColumns)parent.addSpacer(3);
+  }
+  if(!items.length) {
+    label(w,s.total?'All done':'No plans',13,'#69594D',true);
+  } else if(twoColumns && items.length>4) {
+    const grid=w.addStack();grid.topAlignContent();
+    const width=Math.max(105,Math.min(168,Math.floor((Device.screenSize().width-96)/2)));
+    const left=grid.addStack();left.layoutVertically();left.size=new Size(width,0);
+    grid.addSpacer(9);
+    const right=grid.addStack();right.layoutVertically();right.size=new Size(width,0);
+    items.slice(0,4).forEach(item=>taskRow(left,item));
+    items.slice(4).forEach(item=>taskRow(right,item));
+  } else {
+    items.forEach(item=>taskRow(w,item));
   }
   w.addSpacer();
   const time=new Date(data.updatedAt);
   let footer=s.items.length>limit?'+'+(s.items.length-limit)+' more  ·  ':'';
   if(!isNaN(time.getTime()))footer+='Synced '+new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Chicago'}).format(time);
-  label(w,footer,9,'#8B796B');
+  label(w,footer,9,'#69594D');
 } else {
-  w.addSpacer(8);const line=label(w,message,12,'#8B796B');line.lineLimit=3;
+  w.addSpacer(8);const line=label(w,message,12,'#69594D');line.lineLimit=3;
 }
 if (config.runsInApp) await w.presentMedium();
 Script.setWidget(w);Script.complete();
