@@ -978,6 +978,7 @@ function mRenderToday() {
   const sorted = mGetTodayTasks();
   const countable = sorted.filter(t => !_mNoCheck(t));
   const doneCount = countable.filter(t => t.done).length;
+  if (_mTodayOffset === 0) window.updateTodayWidget?.(d2s(getDayDate(0)),sorted,doneCount,countable.length);
   const progEl = document.getElementById('mProgress');
   if (progEl && _mCurTab === 'today') {
     // 0/0 counts as complete (green) too — yellow should mean "something's left to do

@@ -207,6 +207,7 @@ function renderToday(){
   document.getElementById('todPL').textContent=`${doneCount}/${_pctItems.length}`;const _todP=document.getElementById('todPct');if(_todP)_todP.textContent=(_pctItems.length?Math.round(doneCount/_pctItems.length*100):0)+'%';
   document.getElementById('todPB').style.width=_pctItems.length?`${doneCount/_pctItems.length*100}%`:'0%';
   renderTodDonut(doneCount,_pctItems.length);
+  if (dayOff === 0) window.updateTodayWidget?.(ds,sorted,doneCount,_pctItems.length);
   const _todDs=ds;
   function _hasTBToday(t){
     if(t._type==='travel')return true;
