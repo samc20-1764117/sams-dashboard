@@ -32,6 +32,34 @@ if(pair) try {
   if(!data?.snapshot || !Array.isArray(data.snapshot.items)) message='Open Dashboard to refresh or re-pair.';
 } catch {message='Couldn’t refresh. Tap to open Dashboard.';}
 const root=data?.snapshot;
+// Use the actual Home Screen size, or preview the small layout in the editor.
+const family=config.widgetFamily || (config.runsInApp ? 'small' : 'medium');
+if (family==='small') {
+  w.setPadding(10,12,10,12);
+  const head=w.addStack();head.centerAlignContent();
+  label(head,'Today',16,'#38261C',true);
+  head.addSpacer();
+  if(root && Array.isArray(root.items)) {
+    label(head,root.done+'/'+root.total,10,'#69594D',true);
+    w.addSpacer(5);
+    const list=w.addStack();list.layoutVertically();
+    const limit=4;
+    const tasks=root.items.slice(0,limit);
+    for(const item of tasks) {
+      const row=list.addStack();row.centerAlignContent();row.size=new Size(0,18);
+      label(row,item.important?'★':'○',11,'#69594D',Boolean(item.important));
+      row.addSpacer(4);
+      label(row,String(item.title),12,'#38261C',Boolean(item.important));
+    }
+    if(!tasks.length) label(list,root.total?'All done':'No plans today',12,'#69594D',true);
+    w.addSpacer();
+    const remaining=Math.max(root.items.length,Number(root.total)-Number(root.done))-tasks.length;
+    if(remaining>0) label(w,'+'+remaining+' more',9,'#69594D');
+  } else {
+    w.addSpacer(6);
+    label(w,message,11,'#69594D').lineLimit=3;
+  }
+} else {
 const NAV='sam-dashboard-today-nav-v1';
 const current=String(root?.date || '');
 function shiftedDate(date,n) {
@@ -39,7 +67,7 @@ function shiftedDate(date,n) {
   return d.toISOString().slice(0,10);
 }
 let offset=0;
-if (root && config.widgetFamily!=='small') {
+if (root) {
   try {
     const old=Keychain.contains(NAV)?JSON.parse(Keychain.get(NAV)):null;
     if(old?.day===current && [-1,0,1].includes(old.offset))offset=old.offset;
@@ -61,7 +89,7 @@ function nav(parent,symbol,title,id) {
     n.addButton(symbol,{id});
   }
 }
-const inter=Boolean(root && config.widgetFamily!=='small'&&
+const inter=Boolean(root &&
  (typeof h.setAction==='function'||typeof h.addButton==='function'));
 if(inter && offset>-1){nav(h,'‹','Previous day','previous');h.addSpacer(3);}
 const head=h.addStack();head.centerAlignContent();
@@ -73,9 +101,8 @@ if(root && !s)message='Open Today on the mobile test dashboard to sync this day.
 if(s) {
   label(h,s.done+' / '+s.total+' done',11,'#69594D',true);
   w.addSpacer(8);
-  const family=config.widgetFamily || 'medium';
   const twoColumns=family==='medium';
-  const limit=family==='small'?2:7;
+  const limit=7;
   const items=s.items.slice(0,limit);
   function taskRow(parent,item) {
     const row=parent.addStack();
@@ -108,5 +135,10 @@ if(s) {
 } else {
   w.addSpacer(8);const line=label(w,message,12,'#69594D');line.lineLimit=3;
 }
-if (config.runsInApp) await w.presentMedium();
+}
+if (config.runsInApp) {
+  if(family==='small') await w.presentSmall();
+  else if(family==='large') await w.presentLarge();
+  else await w.presentMedium();
+}
 Script.setWidget(w);Script.complete();
