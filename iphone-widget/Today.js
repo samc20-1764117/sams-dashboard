@@ -2,9 +2,9 @@
 // icon-color: mint-green; icon-glyph: calendar-day;
 const KEY = 'sam-dashboard-today-v1';
 const CACHE='sam-dashboard-today-cache-v2';
-const quick=typeof args!=='undefined' && args.queryParameters?.quickAdd==='1';
+const quick=typeof args!=='undefined' && (args.queryParameters?.quickAdd==='1' || (typeof URLScheme!=='undefined' && URLScheme.parameter('quickAdd')==='1'));
 const HOME = 'https://dev.sams-dashboard.pages.dev/mobile';
-const ADD = 'scriptable:///run/Today?quickAdd=1';
+const ADD = 'scriptable:///run/Today?quickAdd=1&openEditor=false';
 const ADD_SETUP=HOME;
 const ADD_KEY='sam-dashboard-today-add-v1';
 let pair;
@@ -52,10 +52,10 @@ function saveCache(value) {
   if(!value?.snapshot || value.snapshot.date!==austinDate()) return;
   try { Keychain.set(CACHE,JSON.stringify({at:Date.now(),value})); } catch {}
 }
-function readCache() {
+function readCache(maxAge=15*60*1000) {
   try {
     const local=Keychain.contains(CACHE)?JSON.parse(Keychain.get(CACHE)):null;
-    if(local?.value?.snapshot?.date===austinDate() && Date.now()-local.at<15*60*1000)
+    if(local?.value?.snapshot?.date===austinDate() && Date.now()-local.at<maxAge)
       return local.value;
   } catch {}
   return null;
@@ -105,7 +105,7 @@ if(quick && config.runsInApp && !config.runsInWidget) {
   Script.complete();
   return;
 }
-let data,checkError,message='Run Today in Scriptable to pair.';
+let data,checkError,offlineCopy,message='Run Today in Scriptable to pair.';
 if(pair) {
   const cached=readCache();
   if(navigation && cached) data=cached;
@@ -135,8 +135,9 @@ if(pair) {
         try { if(Keychain.contains(CACHE)) Keychain.remove(CACHE); } catch {}
       }
     } catch {
-      data=cached;
-      if(tap==='refresh' && cached) checkError='Couldn’t refresh. Try again.';
+      data=cached || readCache(8*60*60*1000);
+      offlineCopy=Boolean(data?.snapshot);
+      if(tap==='refresh' && offlineCopy) checkError='Couldn’t refresh. Try again.';
       message='Couldn’t refresh. Tap to open Dashboard.';
     }
   }
@@ -166,7 +167,7 @@ if (root) {
 const s=offset?root?.nearby?.[shiftedDate(current,offset)]:root;
 function taskMarker(row,item,size,compact) {
   const mark=row.addStack();mark.centerAlignContent();mark.size=new Size(compact?20:22,17);
-  const canTap=!offset && pair?.actionToken && item.checkId && typeof mark.setAction==='function';
+  const canTap=!offset && !offlineCopy && pair?.actionToken && item.checkId && typeof mark.setAction==='function';
   label(mark,canTap?'○':item.important?'★':'○',size,'#69594D',Boolean(item.important));
   if(canTap)
     mark.setAction('Mark '+item.title+' done',{id:'done:'+current+':'+item.checkId});
@@ -235,12 +236,11 @@ function taskRow(parent,item,count) {
 }
 w.addSpacer(compact||twoColumns?3:5);
 if(s && Array.isArray(s.items)) {
-  const limit=compact?(checkError?5:6):twoColumns?(checkError?10:12):(checkError?13:14);
+  const limit=compact?5:twoColumns?10:14;
   const items=s.items.slice(0,limit);
   const finished=(Array.isArray(s.doneItems)?s.doneItems:[]).slice(0,limit-items.length);
   items.push(...finished.map(i=>({...i,finished:true})));
   const count=s.done+'/'+s.total;
-  const full=items.length===limit && !checkError;
   if(!items.length) {
     label(w,s.total?'All done':'No plans',12,'#69594D',true);
   } else if(twoColumns && items.length>6) {
@@ -251,18 +251,18 @@ if(s && Array.isArray(s.items)) {
     const right=grid.addStack();right.layoutVertically();right.size=new Size(width,0);
     const half=Math.ceil(items.length/2);
     items.slice(0,half).forEach(item=>taskRow(left,item));
-    items.slice(half).forEach((item,i,arr)=>taskRow(right,item,full&&i===arr.length-1?count:null));
+    items.slice(half).forEach(item=>taskRow(right,item));
   } else {
     const list=w.addStack();list.layoutVertically();
-    items.forEach((item,i)=>taskRow(list,item,full&&i===items.length-1?count:null));
+    items.forEach(item=>taskRow(list,item));
   }
   w.addSpacer();
-  if(!full || checkError) {
-    const bottom=w.addStack();bottom.centerAlignContent();
-    if(checkError) label(bottom,checkError,9,'#69594D');
-    bottom.addSpacer();
-    countLabel(bottom,count);
-  }
+  const bottom=w.addStack();bottom.centerAlignContent();
+  if(checkError) label(bottom,checkError,9,'#69594D');
+  else if(offlineCopy) label(bottom,'Offline copy',9,'#69594D');
+  else if(s.liveOnly) label(bottom,'Live tasks',9,'#69594D');
+  bottom.addSpacer();
+  countLabel(bottom,count);
 } else {
   const hint=root?'Open Today on the dashboard to sync this day.':message;
   label(w,hint,11,'#69594D').lineLimit=3;

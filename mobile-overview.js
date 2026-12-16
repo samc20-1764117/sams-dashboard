@@ -881,8 +881,11 @@ function mGetTodayTasks() {
     seenId.add(idKey);
     // Also dedup by name to catch same task from different sources (e.g. regular task + WR rule)
     const nameKey = (t.name || '').toLowerCase().trim();
-    if (nameKey && seenName.has(nameKey)) return false;
-    seenName.add(nameKey);
+    // Two stored task IDs are two tasks even if the titles match.
+    // Only suppress a synthetic/cross-source row when its title was already seen.
+    const storedTask = !t._type && !t._virtual && !t._isWrec && !t._isWrRule;
+    if (!storedTask && nameKey && seenName.has(nameKey)) return false;
+    if (nameKey) seenName.add(nameKey);
     return true;
   });
   return mSortToday(deduped);

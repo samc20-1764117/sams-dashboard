@@ -78,7 +78,8 @@
     const title=t=>String(t.name || '').replace(/[\x00-\x1f\x7f]/g,' ').trim().slice(0,90);
     const pending=sorted.filter(t=>!t.done).slice(0,14);
     const doneItems=sorted.filter(t=>t.done).slice(0,14-pending.length).map(t=>({title:title(t)}));
-    return {date,done,total,doneItems,items:pending.map(t => ({
+    const order = date === currentDate() && typeof _dayOrder === 'function' ? (_dayOrder()[date] || []).slice(0,14) : [];
+    return {date,done,total,doneItems,...(order.length ? {order} : {}),items:pending.map(t => ({
       title:title(t),
       color:catColor(t),important:Boolean(t.important),
       ...(actions && canCheck(t,date) ? {checkId:String(t.id),checkDue:String(t.due_date).slice(0,10)} : {})
