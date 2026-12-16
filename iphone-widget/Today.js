@@ -92,31 +92,51 @@ function arrow(parent,symbol,title,id) {
 }
 const h=w.addStack();h.centerAlignContent();
 const interactive=Boolean(root&&(typeof h.setAction==='function'||typeof h.addButton==='function'));
-if(interactive && offset>-1) arrow(h,'‹','Previous day','previous');
-const date=h.addStack();date.centerAlignContent();
-const day=offset<0?'Yesterday':offset>0?'Tomorrow':'Today';
-label(date,day,compact?12:17,'#38261C',true);
-if(interactive && offset && typeof date.setAction==='function')date.setAction('Return to today',{id:'today'});
-h.addSpacer(compact?2:5);
-if(s) label(h,s.done+'/'+s.total,compact?9:11,'#69594D',true);
-if(interactive && offset<1) arrow(h,'›','Next day','next');
+function edge(visible,symbol,title,id) {
+  if(visible) arrow(h,symbol,title,id);
+  else h.addStack().size=new Size(compact?16:21,21);
+}
+edge(interactive && offset>-1,'‹','Previous day','previous');
 h.addSpacer();
-const add=h.addStack();add.centerAlignContent();add.size=new Size(compact?17:23,21);
+const center=h.addStack();center.centerAlignContent();
+const date=center.addStack();date.centerAlignContent();
+const day=offset<0?'Yesterday':offset>0?'Tomorrow':'Today';
+label(date,day,compact?13:17,'#38261C',true);
+if(interactive && offset && typeof date.setAction==='function')date.setAction('Return to today',{id:'today'});
+center.addSpacer(4);
+const add=center.addStack();add.centerAlignContent();add.size=new Size(compact?17:23,21);
 label(add,'+',compact?16:19,'#38261C',true);
 if(!compact) add.url=ADD;
+h.addSpacer();
+edge(interactive && offset<1,'›','Next day','next');
 
-function taskRow(parent,item) {
+function countLabel(parent,count) {
+  const box=parent.addStack();box.centerAlignContent();
+  box.size=new Size(compact?28:36,compact||twoColumns?15:17);
+  box.addSpacer();
+  label(box,count,compact?9:10,'#69594D',true);
+}
+function taskRow(parent,item,count) {
   const row=parent.addStack();
   row.centerAlignContent();
   row.size=new Size(0,compact||twoColumns?16:17);
-  taskMarker(row,item,compact?10:12,compact||twoColumns);
+  if(item.finished) {
+    const mark=row.addStack();mark.centerAlignContent();
+    mark.size=new Size(compact||twoColumns?15:19,15);
+    label(mark,'✓',compact?10:12,'#69594D');
+  } else taskMarker(row,item,compact?10:12,compact||twoColumns);
   row.addSpacer(compact?3:4);
-  label(row,String(item.title),compact?11:12,'#38261C',Boolean(item.important));
+  label(row,String(item.title),compact?11:12,item.finished?'#69594D':'#38261C',!item.finished&&Boolean(item.important));
+  if(count) {row.addSpacer();countLabel(row,count);}
 }
 w.addSpacer(compact||twoColumns?3:5);
 if(s && Array.isArray(s.items)) {
   const limit=compact?(checkError?5:6):twoColumns?(checkError?10:12):(checkError?13:14);
   const items=s.items.slice(0,limit);
+  const finished=(Array.isArray(s.doneItems)?s.doneItems:[]).slice(0,limit-items.length);
+  items.push(...finished.map(i=>({...i,finished:true})));
+  const count=s.done+'/'+s.total;
+  const full=items.length===limit && !checkError;
   if(!items.length) {
     label(w,s.total?'All done':'No plans',12,'#69594D',true);
   } else if(twoColumns && items.length>6) {
@@ -125,15 +145,20 @@ if(s && Array.isArray(s.items)) {
     const left=grid.addStack();left.layoutVertically();left.size=new Size(width,0);
     grid.addSpacer(9);
     const right=grid.addStack();right.layoutVertically();right.size=new Size(width,0);
-    const half=checkError?5:6;
+    const half=Math.ceil(items.length/2);
     items.slice(0,half).forEach(item=>taskRow(left,item));
-    items.slice(half).forEach(item=>taskRow(right,item));
+    items.slice(half).forEach((item,i,arr)=>taskRow(right,item,full&&i===arr.length-1?count:null));
   } else {
     const list=w.addStack();list.layoutVertically();
-    items.forEach(item=>taskRow(list,item));
+    items.forEach((item,i)=>taskRow(list,item,full&&i===items.length-1?count:null));
   }
-  if(checkError) label(w,checkError,9,'#69594D');
   w.addSpacer();
+  if(!full || checkError) {
+    const bottom=w.addStack();bottom.centerAlignContent();
+    if(checkError) label(bottom,checkError,9,'#69594D');
+    bottom.addSpacer();
+    countLabel(bottom,count);
+  }
 } else {
   const hint=root?'Open Today on the dashboard to sync this day.':message;
   label(w,hint,11,'#69594D').lineLimit=3;
