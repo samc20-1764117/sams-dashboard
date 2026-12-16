@@ -52,14 +52,15 @@ function shiftedDate(date,n) {
   const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);
   return d.toISOString().slice(0,10);
 }
+const RANGE=3;
 let offset=0;
 if (root) {
   try {
     const old=Keychain.contains(NAV)?JSON.parse(Keychain.get(NAV)):null;
-    if(old?.day===current && [-1,0,1].includes(old.offset))offset=old.offset;
+    if(old?.day===current && Number.isInteger(old.offset) && Math.abs(old.offset)<=RANGE)offset=old.offset;
     const action=typeof args!=='undefined'?args.widgetAction?.id:null;
-    const next=action==='previous'?Math.max(-1,offset-1):
-      action==='next'?Math.min(1,offset+1):action==='today'?0:offset;
+    const next=action==='previous'?Math.max(-RANGE,offset-1):
+      action==='next'?Math.min(RANGE,offset+1):action==='today'?0:offset;
     if(next!==offset)Keychain.set(NAV,JSON.stringify({day:current,offset:next}));
     offset=next;
   } catch {}
@@ -96,11 +97,13 @@ function edge(visible,symbol,title,id) {
   if(visible) arrow(h,symbol,title,id);
   else h.addStack().size=new Size(compact?16:21,21);
 }
-edge(interactive && offset>-1,'‹','Previous day','previous');
+edge(interactive && offset>-RANGE,'‹','Previous day','previous');
 h.addSpacer();
 const center=h.addStack();center.centerAlignContent();
 const date=center.addStack();date.centerAlignContent();
-const day=offset<0?'Yesterday':offset>0?'Tomorrow':'Today';
+const day=offset===-1?'Yesterday':offset===1?'Tomorrow':offset===0?'Today':
+  new Intl.DateTimeFormat('en-US',{weekday:'short',day:'numeric',timeZone:'UTC'})
+    .format(new Date(shiftedDate(current,offset)+'T12:00:00Z'));
 label(date,day,compact?13:17,'#38261C',true);
 if(interactive && offset && typeof date.setAction==='function')date.setAction('Return to today',{id:'today'});
 center.addSpacer(4);
@@ -108,7 +111,7 @@ const add=center.addStack();add.centerAlignContent();add.size=new Size(compact?1
 label(add,'+',compact?16:19,'#38261C',true);
 if(!compact) add.url=ADD;
 h.addSpacer();
-edge(interactive && offset<1,'›','Next day','next');
+edge(interactive && offset<RANGE,'›','Next day','next');
 
 function countLabel(parent,count) {
   const box=parent.addStack();box.centerAlignContent();
