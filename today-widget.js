@@ -2,6 +2,21 @@
 (() => {
   let enabled, actionEnabled, checking, latest, sent, sending, timer, ui, pairBusy = false;
   const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
+  // The database caps the serialized snapshot. Keep room for JSONB spacing,
+  // trimming the longest list in turn so no single day crowds out the others.
+  function fitSnapshot(snapshot) {
+    const nearby=snapshot.nearby ? Object.fromEntries(Object.entries(snapshot.nearby)
+      .map(([date,day])=>[date,{...day,items:[...day.items]}])) : undefined;
+    const fitted={...snapshot,items:[...snapshot.items],...(nearby ? {nearby} : {})};
+    const days=[fitted,...Object.values(nearby || {})];
+    const encoder=new TextEncoder();
+    while(encoder.encode(JSON.stringify(fitted)).length>6500) {
+      const top=days.reduce((a,b)=>a.items.length>=b.items.length ? a : b);
+      if(!top.items.length) break;
+      top.items.pop();
+    }
+    return fitted;
+  }
   function catColor(task) {
     const key = task._isWrRule || task._isWrec ? 'weekly_reset' :
       ['shop','travel','birthday','holiday'].includes(task._type)
@@ -46,7 +61,7 @@
           .select('snapshot,updated_at').eq('user_id',owner).maybeSingle();
         if (readError || !row || _userId !== owner) return;
         const keep = row.snapshot?.date === input.date ? row.snapshot.nearby : undefined;
-        const snapshot = input.nearby || !keep ? input : {...input,nearby:keep};
+        const snapshot = fitSnapshot(input.nearby || !keep ? input : {...input,nearby:keep});
         const {error,data} = await _sbClient.from('today_widget')
           .update({snapshot, updated_at:new Date().toISOString()})
           .eq('user_id',owner).eq('updated_at',row.updated_at).select('user_id');
@@ -57,7 +72,7 @@
     finally { sending = false; }
   }
   function snapshotFor(date, sorted, done, total, actions=false) {
-    return {date,done,total,items:sorted.filter(t => !t.done).slice(0,7).map(t => ({
+    return {date,done,total,items:sorted.filter(t => !t.done).slice(0,14).map(t => ({
       title:String(t.name || '').replace(/[\x00-\x1f\x7f]/g,' ').trim().slice(0,90),
       color:catColor(t),important:Boolean(t.important),
       ...(actions && canCheck(t,date) ? {checkId:String(t.id),checkDue:String(t.due_date).slice(0,10)} : {})
@@ -134,8 +149,8 @@
       const action_hash=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(actionToken))));
       const token_hash=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))));
       const input=todayInput;
-      const snapshot=input?.date===currentDate()?snapshotFor(input.date,input.sorted,input.done,input.total,true):null;
-      if(snapshot) { const nearby=adjacentDates(); if(nearby) snapshot.nearby=nearby; }
+      let snapshot=input?.date===currentDate()?snapshotFor(input.date,input.sorted,input.done,input.total,true):null;
+      if(snapshot) { const nearby=adjacentDates(); if(nearby) snapshot.nearby=nearby; snapshot=fitSnapshot(snapshot); }
       const {error}=await _sbClient.from('today_widget').upsert({user_id:_userId,token_hash,action_hash,snapshot,updated_at:new Date().toISOString()});
       if(error)throw error;
       enabled=true;actionEnabled=true;latest=snapshot;sent=JSON.stringify(snapshot);

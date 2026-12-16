@@ -5823,7 +5823,9 @@ async function mInit() {
   // overriding last-tab restore; launched with no param (the Dashboard icon), same
   // last-tab behavior as always.
   const _mValidTabs = ['today', 'tb', 'week', 'month', 'shop', 'extras', 'recipes'];
-  const _mTabParam = window._mForceTab || new URLSearchParams(location.search).get('tab');
+  const _mWidgetParams = new URLSearchParams(location.search);
+  const _mWidgetQuickAdd = _mWidgetParams.get('addTask') === '1';
+  const _mTabParam = _mWidgetQuickAdd ? 'today' : (window._mForceTab || _mWidgetParams.get('tab'));
   mShowTab(_mValidTabs.includes(_mTabParam) ? _mTabParam : (_mValidTabs.includes(localStorage._mLastTab) ? localStorage._mLastTab : 'today'));
   mInitPickers();
   mInitTodayGestures();
@@ -5847,6 +5849,12 @@ async function mInit() {
   // looks selected via the pill, Week looks selected via its own color" at once. Snap
   // (not animate) the pill to the real position now that #mApp is actually measurable.
   _mNavMoveHighlight(false);
+  if (_mWidgetQuickAdd) {
+    mOpenQuickAdd();
+    const clean = new URL(location.href);
+    clean.searchParams.delete('addTask');
+    history.replaceState(history.state, '', clean);
+  }
   await syncAll(); // renderAll() inside this re-renders whichever tab mShowTab already picked, above
   setInterval(() => { if (cfg.url && cfg.key && !document.hidden) syncAll(true); }, 30000);
 

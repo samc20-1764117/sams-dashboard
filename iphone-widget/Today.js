@@ -2,6 +2,7 @@
 // icon-color: mint-green; icon-glyph: calendar-day;
 const KEY = 'sam-dashboard-today-v1';
 const HOME = 'https://dev.sams-dashboard.pages.dev/mobile';
+const ADD = HOME+'?tab=today&addTask=1';
 let pair;
 try { pair = Keychain.contains(KEY) ? JSON.parse(Keychain.get(KEY)) : null; } catch {}
 if (config.runsInApp && !pair?.actionToken) {
@@ -64,101 +65,78 @@ if (root) {
   } catch {}
 }
 const s=offset?root?.nearby?.[shiftedDate(current,offset)]:root;
-function taskMarker(row,item,size) {
-  const mark=row.addStack();mark.centerAlignContent();mark.size=new Size(19,18);
+function taskMarker(row,item,size,compact) {
+  const mark=row.addStack();mark.centerAlignContent();mark.size=new Size(compact?15:19,compact?15:18);
   const canTap=!offset && pair?.actionToken && item.checkId && typeof mark.setAction==='function';
   label(mark,canTap?'○':item.important?'★':'○',size,'#69594D',Boolean(item.important));
   if(canTap)
     mark.setAction('Mark '+item.title+' done',{id:'done:'+current+':'+item.checkId});
 }
-function nav(parent,symbol,title,id) {
-  const n=parent.addStack();n.centerAlignContent();n.size=new Size(19,23);
+const compact=family==='small';
+const twoColumns=family==='medium';
+if(compact) {
+  w.setPadding(7,9,7,9);
+  // Scriptable only supports one URL target on small widgets. The + and any
+  // non-button tap share this URL; the arrows and circles are widget actions.
+  w.url=ADD;
+} else if(twoColumns) {
+  w.setPadding(7,14,7,14);
+}
+function arrow(parent,symbol,title,id) {
+  const n=parent.addStack();n.centerAlignContent();n.size=new Size(compact?16:21,21);
   if(typeof n.setAction==='function') {
-    label(n,symbol,17,'#38261C',true);n.setAction(title,{id});
-  } else if(typeof parent.addButton==='function') {
-    // Older versions without inline stack actions can still use a native button.
+    label(n,symbol,compact?16:17,'#38261C',true);n.setAction(title,{id});
+  } else if(typeof n.addButton==='function') {
     n.addButton(symbol,{id});
   }
 }
-if (family==='small') {
-  w.setPadding(10,12,10,12);
-  const head=w.addStack();head.centerAlignContent();
-  const controls=Boolean(root && (typeof head.setAction==='function' || typeof head.addButton==='function'));
-  if(controls && offset>-1) nav(head,'‹','Previous day','previous');
-  head.addSpacer();
-  const day=head.addStack();
-  label(day,offset<0?'Yesterday':offset>0?'Tomorrow':'Today',14,'#38261C',true);
-  if(controls && offset && typeof day.setAction==='function') day.setAction('Return to today',{id:'today'});
-  head.addSpacer();
-  if(controls && offset<1) nav(head,'›','Next day','next');
-  if(s && Array.isArray(s.items)) {
-    w.addSpacer(5);
-    const list=w.addStack();list.layoutVertically();
-    const limit=4;
-    const tasks=s.items.slice(0,limit);
-    for(const item of tasks) {
-      const row=list.addStack();row.centerAlignContent();row.size=new Size(0,18);
-      taskMarker(row,item,11);
-      row.addSpacer(4);
-      label(row,String(item.title),12,'#38261C',Boolean(item.important));
-    }
-    if(!tasks.length) label(list,s.total?'All done':'No plans today',12,'#69594D',true);
-    w.addSpacer();
-    const remaining=Math.max(s.items.length,Number(s.total)-Number(s.done))-tasks.length;
-    const footer=w.addStack();
-    label(footer,checkError || s.done+'/'+s.total+' done',9,'#69594D');
-    if(!checkError && remaining>0) { footer.addSpacer();label(footer,'+'+remaining+' more',9,'#69594D'); }
-  } else {
-    w.addSpacer(6);
-    label(w,root?'Open Today on the dashboard to sync this day.':message,11,'#69594D').lineLimit=3;
-  }
-} else {
 const h=w.addStack();h.centerAlignContent();
-const inter=Boolean(root &&
- (typeof h.setAction==='function'||typeof h.addButton==='function'));
-if(inter && offset>-1){nav(h,'‹','Previous day','previous');h.addSpacer(3);}
-const head=h.addStack();head.centerAlignContent();
-label(head,offset<0?'Yesterday':offset>0?'Tomorrow':'Today',18,'#38261C',true);
-if(inter && offset && typeof head.setAction==='function')head.setAction('Return to today',{id:'today'});
-if(inter && offset<1){h.addSpacer(3);nav(h,'›','Next day','next');}
+const interactive=Boolean(root&&(typeof h.setAction==='function'||typeof h.addButton==='function'));
+if(interactive && offset>-1) arrow(h,'‹','Previous day','previous');
+const date=h.addStack();date.centerAlignContent();
+const day=offset<0?'Yesterday':offset>0?'Tomorrow':'Today';
+label(date,day,compact?12:17,'#38261C',true);
+if(interactive && offset && typeof date.setAction==='function')date.setAction('Return to today',{id:'today'});
+h.addSpacer(compact?2:5);
+if(s) label(h,s.done+'/'+s.total,compact?9:11,'#69594D',true);
+if(interactive && offset<1) arrow(h,'›','Next day','next');
 h.addSpacer();
-if(root && !s)message='Open Today on the mobile test dashboard to sync this day.';
-if(s) {
-  label(h,s.done+' / '+s.total+' done',11,'#69594D',true);
-  w.addSpacer(8);
-  const twoColumns=family==='medium';
-  const limit=7;
+const add=h.addStack();add.centerAlignContent();add.size=new Size(compact?17:23,21);
+label(add,'+',compact?16:19,'#38261C',true);
+if(!compact) add.url=ADD;
+
+function taskRow(parent,item) {
+  const row=parent.addStack();
+  row.centerAlignContent();
+  row.size=new Size(0,compact||twoColumns?16:17);
+  taskMarker(row,item,compact?10:12,compact||twoColumns);
+  row.addSpacer(compact?3:4);
+  label(row,String(item.title),compact?11:12,'#38261C',Boolean(item.important));
+}
+w.addSpacer(compact||twoColumns?3:5);
+if(s && Array.isArray(s.items)) {
+  const limit=compact?(checkError?5:6):twoColumns?(checkError?10:12):(checkError?13:14);
   const items=s.items.slice(0,limit);
-  function taskRow(parent,item) {
-    const row=parent.addStack();
-    row.centerAlignContent();
-    if(twoColumns)row.size=new Size(0,19);
-    taskMarker(row,item,12);
-    row.addSpacer(3);
-    label(row,String(item.title),13,'#38261C',Boolean(item.important));
-    if(!twoColumns)parent.addSpacer(3);
-  }
   if(!items.length) {
-    label(w,s.total?'All done':'No plans',13,'#69594D',true);
-  } else if(twoColumns && items.length>4) {
+    label(w,s.total?'All done':'No plans',12,'#69594D',true);
+  } else if(twoColumns && items.length>6) {
     const grid=w.addStack();grid.topAlignContent();
     const width=Math.max(105,Math.min(168,Math.floor((Device.screenSize().width-96)/2)));
     const left=grid.addStack();left.layoutVertically();left.size=new Size(width,0);
     grid.addSpacer(9);
     const right=grid.addStack();right.layoutVertically();right.size=new Size(width,0);
-    items.slice(0,4).forEach(item=>taskRow(left,item));
-    items.slice(4).forEach(item=>taskRow(right,item));
+    const half=checkError?5:6;
+    items.slice(0,half).forEach(item=>taskRow(left,item));
+    items.slice(half).forEach(item=>taskRow(right,item));
   } else {
-    items.forEach(item=>taskRow(w,item));
+    const list=w.addStack();list.layoutVertically();
+    items.forEach(item=>taskRow(list,item));
   }
+  if(checkError) label(w,checkError,9,'#69594D');
   w.addSpacer();
-  const time=new Date(data.updatedAt);
-  let footer=s.items.length>limit?'+'+(s.items.length-limit)+' more  ·  ':'';
-  if(!isNaN(time.getTime()))footer+='Synced '+new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Chicago'}).format(time);
-  label(w,checkError || footer,9,'#69594D');
 } else {
-  w.addSpacer(8);const line=label(w,message,12,'#69594D');line.lineLimit=3;
-}
+  const hint=root?'Open Today on the dashboard to sync this day.':message;
+  label(w,hint,11,'#69594D').lineLimit=3;
 }
 if (config.runsInApp) {
   if(family==='small') await w.presentSmall();
