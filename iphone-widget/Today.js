@@ -4,14 +4,15 @@ const KEY = 'sam-dashboard-today-v1';
 const HOME = 'https://dev.sams-dashboard.pages.dev/mobile';
 let pair;
 try { pair = Keychain.contains(KEY) ? JSON.parse(Keychain.get(KEY)) : null; } catch {}
-if (config.runsInApp && !pair) {
-  const a=new Alert();a.title='Connect Today';a.message='Paste the private setup code from iPhone widget in your signed-in dashboard.';
+if (config.runsInApp && !pair?.actionToken) {
+  const a=new Alert();a.title=pair?'Enable check-off':'Connect Today';a.message='Paste the new private setup code from iPhone widget in your signed-in test dashboard.';
   a.addTextField('Setup code');a.addAction('Connect');a.addCancelAction('Cancel');
   if(await a.presentAlert()===0) {
     try {
       const value=JSON.parse(a.textFieldValue(0));
       if (!/^https:\/\/[a-z0-9]+\.supabase\.co\/?$/i.test(value.url) ||
           !/^[0-9a-f]{64}$/.test(value.token) ||
+          !/^[0-9a-f]{64}$/.test(value.actionToken || '') ||
           typeof value.key!=='string' || value.key.length > 4096) throw Error();
       Keychain.set(KEY,JSON.stringify(value));pair=value;
     } catch { const e=new Alert();e.title='Invalid setup code';e.addAction('OK');await e.presentAlert(); }
@@ -22,13 +23,23 @@ w.refreshAfterDate=new Date(Date.now()+15*60*1000);
 function label(s,t,n,c,b=false) {
   const x=s.addText(t);x.font=b?Font.semiboldSystemFont(n):Font.systemFont(n);x.textColor=new Color(c);x.lineLimit=1;x.minimumScaleFactor=.76;return x;
 }
-let data,message='Run Today in Scriptable to pair.';
-if(pair) try {
-  const rq=new Request(pair.url.replace(/\/$/,'')+'/rest/v1/rpc/read_today_widget');
+async function rpc(name,body) {
+  const rq=new Request(pair.url.replace(/\/$/,'')+'/rest/v1/rpc/'+name);
   rq.method='POST';rq.timeoutInterval=8;rq.headers={'Content-Type':'application/json',apikey:pair.key};
   if(pair.key.startsWith('eyJ')) rq.headers={...rq.headers,Authorization:'Bearer '+pair.key};
-  rq.body=JSON.stringify({widget_token:pair.token});
-  data=await rq.loadJSON();
+  rq.body=JSON.stringify(body);
+  return await rq.loadJSON();
+}
+const tap=typeof args!=='undefined'?args.widgetAction?.id:null;
+const check=tap?.match(/^done:(\d{4}-\d{2}-\d{2}):([0-9a-f-]{36})$/i);
+let data,checkError,message='Run Today in Scriptable to pair.';
+if(pair) try {
+  if(check && pair.actionToken) {
+    let done=false;
+    try { done=await rpc('check_off_today_widget',{action_token:pair.actionToken,task_id:check[2],widget_date:check[1]}); } catch {}
+    if(done!==true) checkError='Not checked. Open dashboard.';
+  }
+  if(!data?.snapshot) data=await rpc('read_today_widget',{widget_token:pair.token});
   if(!data?.snapshot || !Array.isArray(data.snapshot.items)) message='Open Dashboard to refresh or re-pair.';
 } catch {message='Couldn’t refresh. Tap to open Dashboard.';}
 const root=data?.snapshot;
@@ -53,6 +64,13 @@ if (root) {
   } catch {}
 }
 const s=offset?root?.nearby?.[shiftedDate(current,offset)]:root;
+function taskMarker(row,item,size) {
+  const mark=row.addStack();mark.centerAlignContent();mark.size=new Size(19,18);
+  const canTap=!offset && pair?.actionToken && item.checkId && typeof mark.setAction==='function';
+  label(mark,canTap?'○':item.important?'★':'○',size,'#69594D',Boolean(item.important));
+  if(canTap)
+    mark.setAction('Mark '+item.title+' done',{id:'done:'+current+':'+item.checkId});
+}
 function nav(parent,symbol,title,id) {
   const n=parent.addStack();n.centerAlignContent();n.size=new Size(19,23);
   if(typeof n.setAction==='function') {
@@ -80,7 +98,7 @@ if (family==='small') {
     const tasks=s.items.slice(0,limit);
     for(const item of tasks) {
       const row=list.addStack();row.centerAlignContent();row.size=new Size(0,18);
-      label(row,item.important?'★':'○',11,'#69594D',Boolean(item.important));
+      taskMarker(row,item,11);
       row.addSpacer(4);
       label(row,String(item.title),12,'#38261C',Boolean(item.important));
     }
@@ -88,8 +106,8 @@ if (family==='small') {
     w.addSpacer();
     const remaining=Math.max(s.items.length,Number(s.total)-Number(s.done))-tasks.length;
     const footer=w.addStack();
-    label(footer,s.done+'/'+s.total+' done',9,'#69594D');
-    if(remaining>0) { footer.addSpacer();label(footer,'+'+remaining+' more',9,'#69594D'); }
+    label(footer,checkError || s.done+'/'+s.total+' done',9,'#69594D');
+    if(!checkError && remaining>0) { footer.addSpacer();label(footer,'+'+remaining+' more',9,'#69594D'); }
   } else {
     w.addSpacer(6);
     label(w,root?'Open Today on the dashboard to sync this day.':message,11,'#69594D').lineLimit=3;
@@ -115,8 +133,7 @@ if(s) {
     const row=parent.addStack();
     row.centerAlignContent();
     if(twoColumns)row.size=new Size(0,19);
-    const marker=row.addStack();marker.size=new Size(14,16);
-    label(marker,item.important?'★':'○',12,'#69594D',Boolean(item.important));
+    taskMarker(row,item,12);
     row.addSpacer(3);
     label(row,String(item.title),13,'#38261C',Boolean(item.important));
     if(!twoColumns)parent.addSpacer(3);
@@ -138,7 +155,7 @@ if(s) {
   const time=new Date(data.updatedAt);
   let footer=s.items.length>limit?'+'+(s.items.length-limit)+' more  ·  ':'';
   if(!isNaN(time.getTime()))footer+='Synced '+new Intl.DateTimeFormat('en-US',{hour:'numeric',minute:'2-digit',timeZone:'America/Chicago'}).format(time);
-  label(w,footer,9,'#69594D');
+  label(w,checkError || footer,9,'#69594D');
 } else {
   w.addSpacer(8);const line=label(w,message,12,'#69594D');line.lineLimit=3;
 }

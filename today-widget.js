@@ -1,6 +1,6 @@
 /* Optional Today feed. The dashboard stays the source of truth. */
 (() => {
-  let enabled, checking, latest, sent, sending, timer, ui, pairBusy = false;
+  let enabled, actionEnabled, checking, latest, sent, sending, timer, ui, pairBusy = false;
   const hex = bytes => Array.from(bytes, b => b.toString(16).padStart(2, '0')).join('');
   function catColor(task) {
     const key = task._isWrRule || task._isWrec ? 'weekly_reset' :
@@ -24,11 +24,15 @@
         checking = true;
         try {
           const {data,error} = await _sbClient.from('today_widget')
-            .select('user_id').eq('user_id',_userId).maybeSingle();
-          if (!error) enabled = Boolean(data);
+            .select('user_id,action_hash').eq('user_id',_userId).maybeSingle();
+          if (!error) { enabled = Boolean(data); actionEnabled = Boolean(data?.action_hash); }
         } finally { checking = false; }
       }
       if (!enabled || !latest) return;
+      if (todayInput && actionEnabled && !latest.items.some(t=>t.checkId)) {
+        const {date,sorted,done,total}=todayInput;
+        latest={...snapshotFor(date,sorted,done,total,true),nearby:latest.nearby};
+      }
       if (!latest.nearby) {
         const nearby = adjacentDates();
         if (nearby) latest = {...latest,nearby};
@@ -52,12 +56,22 @@
     } catch { /* Never interrupt dashboard rendering. */ }
     finally { sending = false; }
   }
-  function snapshotFor(date, sorted, done, total) {
+  function snapshotFor(date, sorted, done, total, actions=false) {
     return {date,done,total,items:sorted.filter(t => !t.done).slice(0,7).map(t => ({
       title:String(t.name || '').replace(/[\x00-\x1f\x7f]/g,' ').trim().slice(0,90),
-      color:catColor(t),important:Boolean(t.important)
+      color:catColor(t),important:Boolean(t.important),
+      ...(actions && canCheck(t,date) ? {checkId:String(t.id),checkDue:String(t.due_date).slice(0,10)} : {})
     }))};
   }
+  function canCheck(t,date) {
+    const tid=String(t.id), due=String(t.due_date || '').slice(0,10);
+    return !t._type && !t._virtual && !t._isWrec && !t._isWrRule &&
+      t.category !== 'Weekly Goals' && !String(t.notes || '').startsWith('_vid:') &&
+      /^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i.test(tid) &&
+      /^\d{4}-\d{2}-\d{2}$/.test(due) && due <= date &&
+      !(typeof st !== 'undefined' && st.blocks?.some(b=>String(b.taskId)===tid));
+  }
+  let todayInput;
   function adjacentDates() {
     if (typeof mGetTodayTasks !== 'function' || typeof _mTodayOffset !== 'number') return null;
     const prev = _mTodayOffset, days = {};
@@ -75,7 +89,8 @@
   }
   window.updateTodayWidget = (date, sorted, done, total) => {
     if (date !== currentDate()) return;
-    latest = snapshotFor(date,sorted,done,total);
+    todayInput = {date, sorted, done, total};
+    latest = snapshotFor(date,sorted,done,total,actionEnabled);
     // No adjacent data is calculated or uploaded until pairing is enabled.
     if (enabled) {
       const nearby = adjacentDates();
@@ -98,7 +113,7 @@
     if (ui?.open) return;
     ui = document.createElement('dialog');
     ui.style.cssText='max-width:420px;width:calc(100% - 40px);padding:24px;border:1px solid #e9e0d6;border-radius:20px;background:#faf8f4;color:#332018;font:15px system-ui';
-    ui.innerHTML='<h2 style="margin-top:0">iPhone Today widget</h2><p>Pair Scriptable to this dashboard. The setup code only reads your Today widget and replaces any previous code.</p><button type="button" data-pair>Generate setup code</button> <button type="button" data-revoke>Disconnect widget</button><p role="status"></p><textarea hidden readonly rows="3" style="width:100%" aria-label="Private setup code"></textarea> <button type="button" data-copy hidden>Copy setup code</button><form method="dialog" style="margin-top:14px"><button>Close</button></form>';
+    ui.innerHTML='<h2 style="margin-top:0">iPhone Today widget</h2><p>Pair Scriptable to this dashboard. The setup code lets this widget show Today and check off regular tasks. It replaces your previous pairing. You can disconnect it here anytime.</p><button type="button" data-pair>Generate setup code</button> <button type="button" data-revoke>Disconnect widget</button><p role="status"></p><textarea hidden readonly rows="3" style="width:100%" aria-label="Private setup code"></textarea> <button type="button" data-copy hidden>Copy setup code</button><form method="dialog" style="margin-top:14px"><button>Close</button></form>';
     const status=ui.querySelector('[role=status]'), box=ui.querySelector('textarea'), copy=ui.querySelector('[data-copy]');
     const pair=ui.querySelector('[data-pair]'), revoke=ui.querySelector('[data-revoke]');
     copy.onclick=async()=>{try{await navigator.clipboard.writeText(box.value);status.textContent='Copied. Paste it only into Scriptable on your iPhone.';}catch{box.select();status.textContent='Copy the selected code.';}};
@@ -115,19 +130,23 @@
         return;
       }
       const token=hex(crypto.getRandomValues(new Uint8Array(32)));
+      const actionToken=hex(crypto.getRandomValues(new Uint8Array(32)));
+      const action_hash=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(actionToken))));
       const token_hash=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(token))));
-      const snapshot=latest?.date===currentDate()?latest:null;
-      const {error}=await _sbClient.from('today_widget').upsert({user_id:_userId,token_hash,snapshot,updated_at:new Date().toISOString()});
+      const input=todayInput;
+      const snapshot=input?.date===currentDate()?snapshotFor(input.date,input.sorted,input.done,input.total,true):null;
+      if(snapshot) { const nearby=adjacentDates(); if(nearby) snapshot.nearby=nearby; }
+      const {error}=await _sbClient.from('today_widget').upsert({user_id:_userId,token_hash,action_hash,snapshot,updated_at:new Date().toISOString()});
       if(error)throw error;
-      enabled=true;sent=JSON.stringify(snapshot);
-      box.value=JSON.stringify({token,url:cfg.url,key:cfg.key});box.hidden=false;copy.hidden=false;
+      enabled=true;actionEnabled=true;latest=snapshot;sent=JSON.stringify(snapshot);
+      box.value=JSON.stringify({token,actionToken,url:cfg.url,key:cfg.key});box.hidden=false;copy.hidden=false;
       status.textContent='Paste this code into the Today script in Scriptable. Keep it private.';
     });
     revoke.onclick=withBusy(async()=>{
       if(sending){status.textContent='Sync in progress. Try again in a moment.';return;}
       const {error}=await _sbClient.from('today_widget').delete().eq('user_id',_userId);
       if(error)throw error;
-      enabled=false;sent=undefined;
+      enabled=false;actionEnabled=false;sent=undefined;
       status.textContent='Widget disconnected.';
     });
     document.body.append(ui);
