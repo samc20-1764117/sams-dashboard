@@ -13,7 +13,8 @@
     while(encoder.encode(JSON.stringify(fitted)).length>6500) {
       const done=days.reduce((a,b)=>a.doneItems.length>=b.doneItems.length ? a : b);
       if(done.doneItems.length) { done.doneItems.pop();continue; }
-      const top=days.reduce((a,b)=>a.items.length>=b.items.length ? a : b);
+      const candidates=days.filter(day=>day.items.length && (day!==fitted || day.items.length>6));
+      const top=(candidates.length?candidates:days).reduce((a,b)=>a.items.length>=b.items.length ? a : b);
       if(!top.items.length) break;
       top.items.pop();
     }
@@ -96,7 +97,7 @@
     if (typeof mGetTodayTasks !== 'function' || typeof _mTodayOffset !== 'number') return null;
     const prev = _mTodayOffset, days = {};
     try {
-      for (const n of [-1,1]) {
+      for (const n of [-3,-2,-1,1,2,3]) {
         _mTodayOffset = n;
         const ds = _mTodayDateStr();
         const sorted = mGetTodayTasks().filter(t => t._type !== 'pup' || t.due_date === ds);
