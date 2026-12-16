@@ -1,6 +1,7 @@
 // Variables used by Scriptable.
 // icon-color: mint-green; icon-glyph: calendar-day;
 const KEY = 'sam-dashboard-today-v1';
+const CACHE='sam-dashboard-today-cache-v2';
 const HOME = 'https://dev.sams-dashboard.pages.dev/mobile';
 const ADD = HOME+'?tab=today&addTask=1';
 let pair;
@@ -16,6 +17,7 @@ if (config.runsInApp && !pair?.actionToken) {
           !/^[0-9a-f]{64}$/.test(value.actionToken || '') ||
           typeof value.key!=='string' || value.key.length > 4096) throw Error();
       Keychain.set(KEY,JSON.stringify(value));pair=value;
+      try { if(Keychain.contains(CACHE)) Keychain.remove(CACHE); } catch {}
     } catch { const e=new Alert();e.title='Invalid setup code';e.addAction('OK');await e.presentAlert(); }
   }
 }
@@ -26,23 +28,65 @@ function label(s,t,n,c,b=false) {
 }
 async function rpc(name,body) {
   const rq=new Request(pair.url.replace(/\/$/,'')+'/rest/v1/rpc/'+name);
-  rq.method='POST';rq.timeoutInterval=8;rq.headers={'Content-Type':'application/json',apikey:pair.key};
+  rq.method='POST';rq.timeoutInterval=4;rq.headers={'Content-Type':'application/json',apikey:pair.key};
   if(pair.key.startsWith('eyJ')) rq.headers={...rq.headers,Authorization:'Bearer '+pair.key};
   rq.body=JSON.stringify(body);
   return await rq.loadJSON();
 }
 const tap=typeof args!=='undefined'?args.widgetAction?.id:null;
 const check=tap?.match(/^done:(\d{4}-\d{2}-\d{2}):([0-9a-f-]{36})$/i);
+const navigation=['today','previous','next'].includes(tap);
+function austinDate() {
+  const parts=new Intl.DateTimeFormat('en-US',{timeZone:'America/Chicago',year:'numeric',month:'2-digit',day:'2-digit'}).formatToParts(new Date());
+  return ['year','month','day'].map(k=>parts.find(p=>p.type===k).value).join('-');
+}
+function saveCache(value) {
+  if(!value?.snapshot || value.snapshot.date!==austinDate()) return;
+  try { Keychain.set(CACHE,JSON.stringify({at:Date.now(),value})); } catch {}
+}
+function readCache() {
+  try {
+    const local=Keychain.contains(CACHE)?JSON.parse(Keychain.get(CACHE)):null;
+    if(local?.value?.snapshot?.date===austinDate() && Date.now()-local.at<15*60*1000)
+      return local.value;
+  } catch {}
+  return null;
+}
 let data,checkError,message='Run Today in Scriptable to pair.';
-if(pair) try {
-  if(check && pair.actionToken) {
+if(pair) {
+  const cached=readCache();
+  if(navigation && cached) data=cached;
+  else if(check && pair.actionToken) {
     let done=false;
-    try { done=await rpc('check_off_today_widget',{action_token:pair.actionToken,task_id:check[2],widget_date:check[1]}); } catch {}
-    if(done!==true) checkError='Not checked. Open dashboard.';
+    try { done=await rpc('check_off_today_widget',{action_token:pair.actionToken,task_id:check[2],widget_date:check[1]}); }
+    catch { checkError='Could not verify. Refresh Today.'; }
+    if(done!==true && !checkError) checkError='Not checked. Refresh Today.';
+    const matched=cached?.snapshot?.date===check[1] && cached.snapshot.items.find(i=>i.checkId===check[2]);
+    if(done===true && matched) {
+      const before=cached.snapshot;
+      data={...cached,snapshot:{...before,
+        items:before.items.filter(i=>i.checkId!==check[2]),
+        doneItems:[{title:matched.title},...(before.doneItems||[])].slice(0,14),
+        done:Math.min(before.total,before.done+1)}};
+      saveCache(data);
+      // A near-term system refresh reconciles changes from other devices.
+      w.refreshAfterDate=new Date(Date.now()+60*1000);
+    } else if(done!==true && cached) data=cached;
   }
-  if(!data?.snapshot) data=await rpc('read_today_widget',{widget_token:pair.token});
-  if(!data?.snapshot || !Array.isArray(data.snapshot.items)) message='Open Dashboard to refresh or re-pair.';
-} catch {message='Couldn’t refresh. Tap to open Dashboard.';}
+  if(!data?.snapshot) {
+    try {
+      data=await rpc('read_today_widget',{widget_token:pair.token});
+      if(data?.snapshot && Array.isArray(data.snapshot.items)) saveCache(data);
+      else {
+        message='Open Dashboard to refresh or re-pair.';
+        try { if(Keychain.contains(CACHE)) Keychain.remove(CACHE); } catch {}
+      }
+    } catch {
+      data=cached;
+      message='Couldn’t refresh. Tap to open Dashboard.';
+    }
+  }
+}
 const root=data?.snapshot;
 // Use the actual Home Screen size, or preview the small layout in the editor.
 const family=config.widgetFamily || (config.runsInApp ? 'small' : 'medium');
@@ -67,7 +111,7 @@ if (root) {
 }
 const s=offset?root?.nearby?.[shiftedDate(current,offset)]:root;
 function taskMarker(row,item,size,compact) {
-  const mark=row.addStack();mark.centerAlignContent();mark.size=new Size(compact?15:19,compact?15:18);
+  const mark=row.addStack();mark.centerAlignContent();mark.size=new Size(compact?20:22,17);
   const canTap=!offset && pair?.actionToken && item.checkId && typeof mark.setAction==='function';
   label(mark,canTap?'○':item.important?'★':'○',size,'#69594D',Boolean(item.important));
   if(canTap)
@@ -76,12 +120,12 @@ function taskMarker(row,item,size,compact) {
 const compact=family==='small';
 const twoColumns=family==='medium';
 if(compact) {
-  w.setPadding(7,9,7,9);
+  w.setPadding(6,9,6,9);
   // Scriptable only supports one URL target on small widgets. The + and any
   // non-button tap share this URL; the arrows and circles are widget actions.
   w.url=ADD;
 } else if(twoColumns) {
-  w.setPadding(7,14,7,14);
+  w.setPadding(6,14,6,14);
 }
 function arrow(parent,symbol,title,id) {
   const n=parent.addStack();n.centerAlignContent();n.size=new Size(compact?16:21,21);
@@ -122,14 +166,14 @@ function countLabel(parent,count) {
 function taskRow(parent,item,count) {
   const row=parent.addStack();
   row.centerAlignContent();
-  row.size=new Size(0,compact||twoColumns?16:17);
+  row.size=new Size(0,17);
   if(item.finished) {
     const mark=row.addStack();mark.centerAlignContent();
-    mark.size=new Size(compact||twoColumns?15:19,15);
-    label(mark,'✓',compact?10:12,'#69594D');
-  } else taskMarker(row,item,compact?10:12,compact||twoColumns);
+    mark.size=new Size(compact||twoColumns?20:22,17);
+    label(mark,'✓',compact?13:14,'#69594D');
+  } else taskMarker(row,item,compact?14:15,compact||twoColumns);
   row.addSpacer(compact?3:4);
-  label(row,String(item.title),compact?11:12,item.finished?'#69594D':'#38261C',!item.finished&&Boolean(item.important));
+  label(row,String(item.title),compact?12:13,item.finished?'#69594D':'#38261C',!item.finished&&Boolean(item.important));
   if(count) {row.addSpacer();countLabel(row,count);}
 }
 w.addSpacer(compact||twoColumns?3:5);
