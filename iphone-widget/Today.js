@@ -34,33 +34,7 @@ if(pair) try {
 const root=data?.snapshot;
 // Use the actual Home Screen size, or preview the small layout in the editor.
 const family=config.widgetFamily || (config.runsInApp ? 'small' : 'medium');
-if (family==='small') {
-  w.setPadding(10,12,10,12);
-  const head=w.addStack();head.centerAlignContent();
-  label(head,'Today',16,'#38261C',true);
-  head.addSpacer();
-  if(root && Array.isArray(root.items)) {
-    label(head,root.done+'/'+root.total,10,'#69594D',true);
-    w.addSpacer(5);
-    const list=w.addStack();list.layoutVertically();
-    const limit=4;
-    const tasks=root.items.slice(0,limit);
-    for(const item of tasks) {
-      const row=list.addStack();row.centerAlignContent();row.size=new Size(0,18);
-      label(row,item.important?'★':'○',11,'#69594D',Boolean(item.important));
-      row.addSpacer(4);
-      label(row,String(item.title),12,'#38261C',Boolean(item.important));
-    }
-    if(!tasks.length) label(list,root.total?'All done':'No plans today',12,'#69594D',true);
-    w.addSpacer();
-    const remaining=Math.max(root.items.length,Number(root.total)-Number(root.done))-tasks.length;
-    if(remaining>0) label(w,'+'+remaining+' more',9,'#69594D');
-  } else {
-    w.addSpacer(6);
-    label(w,message,11,'#69594D').lineLimit=3;
-  }
-} else {
-const NAV='sam-dashboard-today-nav-v1';
+const NAV='sam-dashboard-today-nav-v1'+(family==='small'?'-small':'');
 const current=String(root?.date || '');
 function shiftedDate(date,n) {
   const d=new Date(date+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);
@@ -79,7 +53,6 @@ if (root) {
   } catch {}
 }
 const s=offset?root?.nearby?.[shiftedDate(current,offset)]:root;
-const h=w.addStack();h.centerAlignContent();
 function nav(parent,symbol,title,id) {
   const n=parent.addStack();n.centerAlignContent();n.size=new Size(19,23);
   if(typeof n.setAction==='function') {
@@ -89,6 +62,40 @@ function nav(parent,symbol,title,id) {
     n.addButton(symbol,{id});
   }
 }
+if (family==='small') {
+  w.setPadding(10,12,10,12);
+  const head=w.addStack();head.centerAlignContent();
+  const controls=Boolean(root && (typeof head.setAction==='function' || typeof head.addButton==='function'));
+  if(controls && offset>-1) nav(head,'‹','Previous day','previous');
+  head.addSpacer();
+  const day=head.addStack();
+  label(day,offset<0?'Yesterday':offset>0?'Tomorrow':'Today',14,'#38261C',true);
+  if(controls && offset && typeof day.setAction==='function') day.setAction('Return to today',{id:'today'});
+  head.addSpacer();
+  if(controls && offset<1) nav(head,'›','Next day','next');
+  if(s && Array.isArray(s.items)) {
+    w.addSpacer(5);
+    const list=w.addStack();list.layoutVertically();
+    const limit=4;
+    const tasks=s.items.slice(0,limit);
+    for(const item of tasks) {
+      const row=list.addStack();row.centerAlignContent();row.size=new Size(0,18);
+      label(row,item.important?'★':'○',11,'#69594D',Boolean(item.important));
+      row.addSpacer(4);
+      label(row,String(item.title),12,'#38261C',Boolean(item.important));
+    }
+    if(!tasks.length) label(list,s.total?'All done':'No plans today',12,'#69594D',true);
+    w.addSpacer();
+    const remaining=Math.max(s.items.length,Number(s.total)-Number(s.done))-tasks.length;
+    const footer=w.addStack();
+    label(footer,s.done+'/'+s.total+' done',9,'#69594D');
+    if(remaining>0) { footer.addSpacer();label(footer,'+'+remaining+' more',9,'#69594D'); }
+  } else {
+    w.addSpacer(6);
+    label(w,root?'Open Today on the dashboard to sync this day.':message,11,'#69594D').lineLimit=3;
+  }
+} else {
+const h=w.addStack();h.centerAlignContent();
 const inter=Boolean(root &&
  (typeof h.setAction==='function'||typeof h.addButton==='function'));
 if(inter && offset>-1){nav(h,'‹','Previous day','previous');h.addSpacer(3);}
