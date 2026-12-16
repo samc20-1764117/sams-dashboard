@@ -134,15 +134,17 @@
     if (ui?.open) return;
     ui = document.createElement('dialog');
     ui.style.cssText='max-width:420px;width:calc(100% - 40px);padding:24px;border:1px solid #e9e0d6;border-radius:20px;background:#faf8f4;color:#332018;font:15px system-ui';
-    ui.innerHTML='<h2 style="margin-top:0">iPhone Today widget</h2><p>Pair Scriptable to this dashboard. The setup code lets this widget show Today and check off regular tasks. It replaces your previous pairing. You can disconnect it here anytime.</p><button type="button" data-pair>Generate setup code</button> <button type="button" data-revoke>Disconnect widget</button><p role="status"></p><textarea hidden readonly rows="3" style="width:100%" aria-label="Private setup code"></textarea> <button type="button" data-copy hidden>Copy setup code</button><form method="dialog" style="margin-top:14px"><button>Close</button></form>';
+    ui.innerHTML='<h2 style="margin-top:0">iPhone Today widget</h2><p>Pair Scriptable to this dashboard. The setup code lets this widget show Today and check off regular tasks. It replaces your previous pairing. You can disconnect it here anytime.</p><button type="button" data-pair>Generate setup code</button> <button type="button" data-revoke>Disconnect widget</button><p><button type="button" data-add>Generate Quick Add code</button> <button type="button" data-disable-add>Turn off Quick Add</button></p><p role="status"></p><textarea hidden readonly rows="3" style="width:100%" aria-label="Private setup code"></textarea> <button type="button" data-copy hidden>Copy setup code</button><form method="dialog" style="margin-top:14px"><button>Close</button></form>';
     const status=ui.querySelector('[role=status]'), box=ui.querySelector('textarea'), copy=ui.querySelector('[data-copy]');
     const pair=ui.querySelector('[data-pair]'), revoke=ui.querySelector('[data-revoke]');
+    const add=ui.querySelector('[data-add]'), disableAdd=ui.querySelector('[data-disable-add]');
+    const buttons=[pair,revoke,add,disableAdd];
     copy.onclick=async()=>{try{await navigator.clipboard.writeText(box.value);status.textContent='Copied. Paste it only into Scriptable on your iPhone.';}catch{box.select();status.textContent='Copy the selected code.';}};
     const withBusy=action=>async()=>{
       if(pairBusy) return;
-      pairBusy=true;pair.disabled=true;revoke.disabled=true;box.hidden=true;copy.hidden=true;box.value='';
+      pairBusy=true;buttons.forEach(b=>b.disabled=true);box.hidden=true;copy.hidden=true;box.value='';
       try{await action();}catch{status.textContent='Could not update pairing. Check the dashboard connection and try again.';}
-      finally{pairBusy=false;pair.disabled=false;revoke.disabled=false;}
+      finally{pairBusy=false;buttons.forEach(b=>b.disabled=false);}
     };
     pair.onclick=withBusy(async()=>{
       if(sending){status.textContent='Sync in progress. Try again in a moment.';return;}
@@ -162,6 +164,22 @@
       enabled=true;actionEnabled=true;latest=snapshot;sent=JSON.stringify(snapshot);
       box.value=JSON.stringify({token,actionToken,url:cfg.url,key:cfg.key});box.hidden=false;copy.hidden=false;
       status.textContent='Paste this code into the Today script in Scriptable. Keep it private.';
+    });
+    add.onclick=withBusy(async()=>{
+      const addToken=hex(crypto.getRandomValues(new Uint8Array(32)));
+      const add_hash=hex(new Uint8Array(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(addToken))));
+      const {data,error}=await _sbClient.from('today_widget').update({add_hash,add_last_request:null,add_last_task:null})
+        .eq('user_id',_userId).select('user_id');
+      if(error)throw error;
+      if(!data?.length) {status.textContent='Pair the Today widget before enabling Quick Add.';return;}
+      box.value=addToken;box.hidden=false;copy.hidden=false;
+      status.textContent='Copy this Quick Add code. Tap + in your widget and paste it when asked. It only gives permission to add tasks.';
+    });
+    disableAdd.onclick=withBusy(async()=>{
+      const {error}=await _sbClient.from('today_widget').update({add_hash:null,add_last_request:null,add_last_task:null})
+        .eq('user_id',_userId);
+      if(error)throw error;
+      status.textContent='Quick Add turned off. Your widget can still show and check tasks.';
     });
     revoke.onclick=withBusy(async()=>{
       if(sending){status.textContent='Sync in progress. Try again in a moment.';return;}
