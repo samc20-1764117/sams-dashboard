@@ -1138,12 +1138,18 @@ function moYearStep(dir){
 }
 function jumpMoYear(yr){
   const parsed=parseInt(yr);if(isNaN(parsed))return;
-  _moNavYear=Math.max(2026,parsed);
+  const cy=new Date().getFullYear();
+  _moNavYear=Math.min(cy+2,Math.max(cy-3,parsed)); // matches renderMoCal's fixed range
   const inp=document.getElementById('moYearSel');if(inp)inp.value=String(_moNavYear);
   setTimeout(()=>{
     const mgrid=document.querySelector('#mModal .mgrid');
-    const firstSep=[...document.querySelectorAll('#mCells .mo-sep')].find(s=>s.textContent.includes(String(parsed)));
-    if(firstSep&&mgrid)mgrid.scrollTop=firstSep.offsetTop-mgrid.offsetTop-18;
+    const cell=document.querySelector(`#mCells .mcell[data-ds="${_moNavYear}-01-01"]`)||document.querySelector(`#mCells .mcell[data-ds^="${_moNavYear}-01"]`);
+    if(!cell||!mgrid)return;
+    // same offsetTop-chain math as scrollMoToday (sticky .mo-sep offsetTop is unreliable once stuck)
+    const sep=mgrid.querySelector('.mo-sep');
+    let y=0,n=cell;while(n&&n!==mgrid){y+=n.offsetTop;n=n.offsetParent;}
+    if(n!==mgrid)y=cell.offsetTop-mgrid.offsetTop;
+    mgrid.scrollTop=y-22-(sep?sep.offsetHeight:34)-3;
   },30);
 }
 function shiftMo(n){moOff+=n;renderMoCal();}
@@ -1533,7 +1539,7 @@ function mkMCell(date,om,today,altMo){
     // solid accent BORDER still applies to every segment regardless (a flat border at a shared edge
     // is a single line, not a blurred radius — no equivalent doubling risk there).
     const travelAccentStyle=isTravel?`border-width:1px;border-color:${s.d};box-shadow:${isVisualFirst?`0 0 8px ${s.d}80,`:''}inset 0 1px 0 rgba(255,255,255,.4);`:'';
-    chip.style.cssText=`background:${s.bg};color:${s.t};border-color:${s.b};cursor:${t.done?'default':isTravel?'pointer':'grab'};${t.done?'opacity:.25;text-decoration:line-through;':''}${isPast&&!(isTravel&&_dk())?'opacity:.35;':''}${travelAccentStyle}${travelSpanStyle}`;
+    chip.style.cssText=`background:${s.bg};color:${s.t};border-color:${s.b};cursor:default;${t.done?'opacity:.25;':''}${isPast&&!(isTravel&&_dk())?'opacity:.35;':''}${travelAccentStyle}${travelSpanStyle}`;
     if(_ti>=_visN){chip.style.display='none';chip.dataset.moreHidden='1';}
     // Notes/comment indicator (matches week cal): left accent border on real tasks with a note, hover tooltip via data-note.
     {const _rn=!t._virtual&&t.notes&&!String(t.notes).startsWith('_vid:')&&String(t.notes).trim()||'';
@@ -1738,7 +1744,7 @@ function showMcellMorePop(e,tasks,ds){
     const isTravel=t._type==='travel';
     const isPast=(isTravel&&t.end_date&&t.end_date<tod())||((isBday||isHoliday)&&t.due_date&&t.due_date<tod());
     const chip=document.createElement('div');chip.className='mcell-t';chip.draggable=!t.done&&!isTravel&&!isBday&&!isHoliday;
-    chip.style.cssText=`background:${s.bg};color:${s.t};border-color:${s.b};display:flex;align-items:center;gap:2px;margin-bottom:3px;cursor:${t.done?'default':isTravel?'pointer':'grab'};${t.done?'opacity:.25;text-decoration:line-through;':''}${isPast?'opacity:.35;':''}`;
+    chip.style.cssText=`background:${s.bg};color:${s.t};border-color:${s.b};display:flex;align-items:center;gap:2px;margin-bottom:3px;cursor:default;${t.done?'opacity:.25;':''}${isPast?'opacity:.35;':''}`;
     if(!t._virtual&&!t._type)chip.dataset.tid=String(t.id);
     else if(isTravel)chip.dataset.tid='tv-'+t._srcId;
     else if(t._type==='shop')chip.dataset.tid='shop-cal-'+t._shopId;
