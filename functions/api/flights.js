@@ -7,7 +7,7 @@ const SB_ANON = 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsIn
 const ORIGINS = ['https://sams-dashboard.pages.dev', 'https://dev.sams-dashboard.pages.dev'];
 const REDIRECT = 'https://sams-dashboard.pages.dev/api/flights?mode=auth-callback';
 const LABEL_MATCH = /travel/i;            // the "✈️ Travel" label
-const FROM_Q = 'from:(united.com OR southwest.com OR ifly.southwest.com)';
+const FROM_Q = 'from:(united.com OR southwest.com OR ifly.southwest.com OR aeromexico.com OR delta.com)';
 const OWNER_ID = '6bc98cc0-da5f-4ae2-b83b-b2423592238c'; // the only dashboard user; any other Supabase account is refused
 const MAX_MSGS = 25;                      // CPU guard (Cloudflare free plan has a tight per-request cap)
 
@@ -16,7 +16,8 @@ const TZ = {};
  ['America/Denver', 'DEN SLC ABQ ELP BOI'], ['America/Phoenix', 'PHX'],
  ['America/Los_Angeles', 'LAX SFO SEA SAN LAS PDX SJC OAK SMF SNA BUR'],
  ['America/New_York', 'JFK LGA EWR BOS DCA IAD BWI PHL ATL MCO MIA FLL TPA CLT DTW CLE PIT RDU CVG IND'],
- ['Pacific/Honolulu', 'HNL OGG']].forEach(([z, l]) => l.split(' ').forEach(a => TZ[a] = z));
+ ['Pacific/Honolulu', 'HNL OGG'],
+ ['America/Mexico_City', 'MEX GDL MTY QRO PVR MID VER OAX'], ['America/Cancun', 'CUN CZM'], ['America/Mazatlan', 'SJD MZT'], ['America/Tijuana', 'TIJ']].forEach(([z, l]) => l.split(' ').forEach(a => TZ[a] = z));
 
 const json = (o, h, s = 200) => new Response(JSON.stringify(o), { status: s, headers: { ...h, 'Content-Type': 'application/json' } });
 
@@ -77,6 +78,69 @@ function parseSouthwest(t, subject) {
   return legs;
 }
 
+// Emails give weekday + day + month but no year (Aeromexico, Delta itinerary) → pick the first
+// year (email's year, +1, +2) whose date lands on that weekday and isn't before the email was sent.
+const WD = { sun: 0, mon: 1, tue: 2, wed: 3, thu: 4, fri: 5, sat: 6 };
+function inferYear(day, mon, wd, sentMs) {
+  const y0 = new Date(sentMs || Date.now()).getUTCFullYear();
+  for (let y = y0; y <= y0 + 2; y++) {
+    const d = new Date(Date.UTC(y, mon - 1, day));
+    if (d.getUTCDay() === WD[wd.slice(0, 3).toLowerCase()] && d.getTime() >= (sentMs || 0) - 2 * 86400000) return y;
+  }
+  return y0;
+}
+const t24 = t => { const m = t.match(/(\d{1,2}):(\d{2})/); return m ? pad(+m[1]) + ':' + m[2] : null; };
+function parseAeromexico(t, subject, sentMs) {
+  const code = (t.match(/Confirmation\s*#\s*([A-Z0-9]{6})/) || [])[1];
+  if (!code) return [];
+  const legs = [];
+  for (const blk of t.split(/Flight Number/).slice(1)) {
+    const f = blk.match(/^\s*AM\s*(\d{1,4})/);
+    const d = blk.match(/(Mon|Tues|Wednes|Thurs|Fri|Satur|Sun)day,?\s+(\d{1,2})\s+([A-Za-z]{3})/);
+    const dep = blk.match(/Departure:\W*([A-Z]{3})\b[^]*?(\d{1,2}:\d{2})/);
+    const arr = blk.match(/Arrival:\W*([A-Z]{3})\b[^]*?(\d{1,2}:\d{2})/);
+    if (!f || !d || !dep || !arr || !MON[d[3]]) continue;
+    const ds = `${inferYear(+d[2], MON[d[3]], d[1], sentMs)}-${pad(MON[d[3]])}-${pad(+d[2])}`;
+    const arrDs = t24(arr[2]) < t24(dep[2]) ? bumpDay(ds) : ds;
+    legs.push({ confirmation_code: code, airline: 'Aeromexico', flight_number: 'AM ' + f[1], origin: dep[1], destination: arr[1],
+      depart_local: ds + 'T' + t24(dep[2]) + ':00', arrive_local: arrDs + 'T' + t24(arr[2]) + ':00',
+      passenger: (blk.match(/([A-Z][\w.'-]+(?: [A-Z][\w.'-]+)+)\W*Seat\(s\)/) || [])[1] || null,
+      seat: (blk.match(/Seat\(s\):\W*(\d{1,2}[A-Z])\b/) || [])[1] || null });
+  }
+  return legs;
+}
+// Delta itineraries/receipts list CITY NAMES (not codes) → map to airport codes; unknown city = leg skipped.
+const CITY = { 'AUSTIN': 'AUS', 'ATLANTA': 'ATL', 'SALT LAKE CITY': 'SLC', 'WASHINGTON-REAGAN': 'DCA', 'WASHINGTON-DULLES': 'IAD', 'NEW YORK-KENNEDY': 'JFK', 'NEW YORK-LAGUARDIA': 'LGA', 'NEWARK': 'EWR', 'BOSTON': 'BOS',
+  'LOS ANGELES': 'LAX', 'SAN FRANCISCO': 'SFO', 'SEATTLE': 'SEA', 'SAN DIEGO': 'SAN', 'LAS VEGAS': 'LAS', 'PORTLAND': 'PDX', 'DENVER': 'DEN', 'PHOENIX': 'PHX', 'DALLAS-FORT WORTH': 'DFW', 'DALLAS-LOVE': 'DAL', 'HOUSTON-HOBBY': 'HOU',
+  'HOUSTON-INTERCONTINENTAL': 'IAH', 'SAN ANTONIO': 'SAT', 'CHICAGO-O\'HARE': 'ORD', 'CHICAGO-MIDWAY': 'MDW', 'MINNEAPOLIS-ST PAUL': 'MSP', 'DETROIT': 'DTW', 'NASHVILLE': 'BNA', 'NEW ORLEANS': 'MSY', 'ORLANDO': 'MCO', 'MIAMI': 'MIA',
+  'FORT LAUDERDALE': 'FLL', 'TAMPA': 'TPA', 'CHARLOTTE': 'CLT', 'PHILADELPHIA': 'PHL', 'BALTIMORE': 'BWI', 'RALEIGH-DURHAM': 'RDU', 'KANSAS CITY': 'MCI', 'ST LOUIS': 'STL', 'SALT LAKE': 'SLC', 'HONOLULU': 'HNL', 'MEXICO CITY': 'MEX', 'CANCUN': 'CUN' };
+function cityCode(c) { const k = c.replace(/,\s*[A-Z]{2}$/, '').replace(/\s+/g, ' ').trim(); return CITY[k] || null; }
+function parseDelta(t, subject, sentMs) {
+  const code = (t.match(/(?:Confirmation|CONFIRMATION)(?: Number| #)?\s*#?:?\s*([A-Z0-9]{6})\b/) || [])[1];
+  if (!code) return [];
+  const pax = (t.match(/Name:\s*([A-Z][A-Z .'-]+?)\s+SkyMiles/) || [])[1] || null;
+  const seats = {}; for (const m of t.matchAll(/\bDELTA\s*(\d{1,4})\s+(\d{1,2}[A-Z])\b/g)) seats[m[1]] = m[2];
+  const heads = [...t.matchAll(/(Mon|Tue|Wed|Thu|Fri|Sat|Sun),?\s+(\d{1,2})\s?([A-Z]{3})\s+DEPART\s+ARRIVE/g)];
+  const legs = [];
+  heads.forEach((h, i) => {
+    const mon = MON[h[3][0] + h[3].slice(1).toLowerCase()]; if (!mon) return;
+    const ds = `${inferYear(+h[2], mon, h[1], sentMs)}-${pad(mon)}-${pad(+h[2])}`;
+    const sec = t.slice(h.index + h[0].length, i + 1 < heads.length ? heads[i + 1].index : undefined);
+    const re = /DELTA\s*(\d{1,4})\s+[^()]*?\(\w\)\s+([A-Z][A-Z ,.'-]*?)\s+(\d{1,2}:\d{2}\s?[AaPp][Mm])\s+([A-Z][A-Z ,.'-]*?)\s+(\d{1,2}:\d{2}\s?[AaPp][Mm])/g;
+    let day = ds;
+    for (const m of sec.matchAll(re)) {
+      const o = cityCode(m[2]), d = cityCode(m[4]); if (!o || !d) continue;
+      if (legs.length && legs[legs.length - 1]._ds === day && to24(m[3]) < legs[legs.length - 1]._dt) day = bumpDay(day); // connection past midnight
+      const arrDs = to24(m[5]) < to24(m[3]) ? bumpDay(day) : day;
+      legs.push({ _ds: day, _dt: to24(m[3]), confirmation_code: code, airline: 'Delta', flight_number: 'DL ' + (+m[1]), origin: o, destination: d,
+        depart_local: local(day, m[3]), arrive_local: local(arrDs, m[5]), passenger: pax, seat: seats[m[1]] || null });
+      day = arrDs;
+    }
+  });
+  legs.forEach(l => { delete l._ds; delete l._dt; });
+  return legs;
+}
+
 // Reads new mail from the Travel label and returns today-forward legs (shared by the manual
 // button and the 6am cron). Throws on any Gmail/token error; callers set their own cooldown.
 async function scanGmail(KV, cid, csec, refresh, today, full) {
@@ -108,7 +172,9 @@ async function scanGmail(KV, cid, csec, refresh, today, full) {
       const hdr = n => ((m.payload.headers || []).find(h => h.name.toLowerCase() === n) || {}).value || '';
       const subject = hdr('subject'), from = hdr('from').toLowerCase();
       const text = bodyText(m.payload);
-      const got = from.includes('united.com') ? parseUnited(text, subject) : from.includes('southwest.com') ? parseSouthwest(text, subject) : [];
+      const sent = +m.internalDate || 0;
+      const got = from.includes('united.com') ? parseUnited(text, subject) : from.includes('southwest.com') ? parseSouthwest(text, subject)
+        : from.includes('aeromexico.com') ? parseAeromexico(text, subject, sent) : from.includes('delta.com') ? parseDelta(text, subject, sent) : [];
       if (!got.length) { if (/confirmation|itinerary|booking|going to/i.test(subject) && !/seat|credit|check.?in/i.test(subject)) unreadable++; continue; }
       got.forEach(l => legs.push({ ...l, _msg: id }));
     }
