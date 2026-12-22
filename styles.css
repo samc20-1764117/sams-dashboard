@@ -2331,3 +2331,5 @@ body.theme-modern.dark .cat-sel-trigger span:last-child{background-image:url("da
 .sal-sw:focus-visible .trk{outline:2px solid #6d5fe6;outline-offset:2px}
 .sal-bar rect{transition:filter .15s}.sal-bar:hover rect{filter:brightness(.94) saturate(1.1)}
 #salTip b{font-weight:700}
+#salTip{background:#fff;color:#1c1917;border:1px solid rgba(0,0,0,.1)}
+body.dark #salTip{background:#24242f;color:#f2f2f7;border-color:rgba(255,255,255,.14);box-shadow:0 8px 24px rgba(0,0,0,.5)}

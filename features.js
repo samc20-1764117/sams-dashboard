@@ -9321,7 +9321,7 @@ function _salLegend(){
   if(!_salRows||!_salRows.length)return '<div style="flex:1"></div>';
   const rows=_salRows.filter(r=>r.base_salary!=null&&r.base_salary!==''),M=_salMetrics(rows),hasBonus=_salBonusOn()&&M.some(m=>m.bonus>0),hasLine=rows.length>1&&!!_salCpiAt(d2s(new Date()));
   const sw=(c,t)=>`<span style="display:inline-flex;align-items:center;gap:5px"><span style="width:8px;height:8px;border-radius:50%;background:${c};display:inline-block"></span>${t}</span>`;
-  return `<div style="flex:1;display:flex;gap:10px;font-size:9px;color:var(--muted);justify-content:center;align-items:center;flex-wrap:wrap;padding:0 8px">${sw('#c6ecda','Base')}${hasBonus?sw('#5fd3a6','Bonus'):''}${hasLine?`<span style="display:inline-flex;align-items:center;gap:4px"><span style="width:14px;height:0;border-top:2px dashed #b08a4f;display:inline-block"></span>Inflation</span>`:''}</div>`;
+  return `<div style="flex:1;display:flex;gap:10px;font-size:9px;color:var(--muted);justify-content:center;align-items:center;flex-wrap:wrap;padding:0 8px">${sw(_dk()?'rgba(95,211,166,.45)':'#c6ecda','Base')}${hasBonus?sw(_dk()?'#34c98e':'#5fd3a6','Bonus'):''}${hasLine?`<span style="display:inline-flex;align-items:center;gap:4px"><span style="width:14px;height:0;border-top:2px dashed #b08a4f;display:inline-block"></span>Inflation</span>`:''}</div>`;
 }
 function _salCardInner(){
   _salPersist();
@@ -9335,7 +9335,7 @@ function _salCardInner(){
 function _salTipMove(e){
   const g=e.target.closest&&e.target.closest('.sal-line,.sal-bar');let t=document.getElementById('salTip');
   if(!g){if(t)t.style.display='none';return;}
-  if(!t){t=document.createElement('div');t.id='salTip';t.style.cssText='position:fixed;z-index:10050;pointer-events:none;min-width:150px;background:var(--gb,rgba(255,255,255,.96));backdrop-filter:blur(14px);border:1px solid var(--border,rgba(0,0,0,.1));border-radius:10px;padding:8px 11px;font-size:11px;line-height:1.5;white-space:pre-line;color:var(--text);box-shadow:0 6px 20px rgba(0,0,0,.16)';document.body.appendChild(t);}
+  if(!t){t=document.createElement('div');t.id='salTip';t.style.cssText='position:fixed;z-index:10050;pointer-events:none;min-width:150px;border-radius:10px;padding:8px 11px;font-size:11px;line-height:1.5;white-space:pre-line;box-shadow:0 6px 20px rgba(0,0,0,.18)';document.body.appendChild(t);}
   t.innerHTML=g.dataset.stip;t.style.display='block';
   const w=t.offsetWidth,h=t.offsetHeight;t.style.left=Math.min(window.innerWidth-w-8,e.clientX+14)+'px';t.style.top=Math.max(8,e.clientY-h-12)+'px';
 }
@@ -9353,7 +9353,7 @@ function _salChart(){
   const hasBonus=M.some(m=>m.bonus>0);
   const rEnd=rows.map(r=>r.end_date&&r.end_date>=r.effective_date?new Date(r.end_date+'T23:59:59').getTime():null);
   // Dashed 'pace' line: FIRST salary (base+bonus) restated in each period's dollars via CPI — a bar above the line = real gain, below = inflation ate it. Last point = first salary in today's $.
-  const on=_salBonusOn(),V=m=>on?m.total:m.base,c0=_salCpiAt(rows[0].effective_date),base0=V(M[0]),pts=[];
+  const dk=_dk(),baseC=dk?'rgba(95,211,166,.42)':'#c6ecda',bonC=dk?'#34c98e':'#5fd3a6',ringC=dk?'#7ee2b8':'#2fae82',posC=dk?'#7ee2b8':'#0b6b4b',on=_salBonusOn(),V=m=>on?m.total:m.base,c0=_salCpiAt(rows[0].effective_date),base0=V(M[0]),pts=[];
   if(c0&&nowCpi&&rows.length>1)rows.forEach((r,i)=>{const c=i===rows.length-1?nowCpi:_salCpiAt(r.effective_date);pts.push({i,v:c?base0*c/c0:null});});
   const maxV=Math.max(...M.map(V),...pts.filter(p=>p.v!=null).map(p=>p.v))*1.12,minV=0;
   const Y=v=>T+(H-T-B)*(1-(v-minV)/Math.max(1,maxV-minV));
@@ -9369,12 +9369,12 @@ function _salChart(){
     ctr[i]=xa+w/2;const isCur=i===cur;
     const E=escHtml,G=v=>v>=0?'#16a34a':'#ef4444',pcB=(on?m.pctTotal:m.pct);
     const tip=`<b>${E(r.company)}</b>${r.role_title?' · '+E(r.role_title):''}\n<span style="opacity:.6">${_salDateDis(r.effective_date)}${r.end_date?' – '+_salDateDis(r.end_date):''}</span>\nSalary <b>${_salMoney(m.base)}</b>\n`+(m.bonus>0?`Bonus <b>${_salMoney(m.bonus)}</b>${r.bonus_pct?' ('+(+r.bonus_pct)+'%)':''}\n`:'')+(i&&pcB!=null?`Increase <b style="color:${G(pcB)}">${pcB>=0?'+':''}${(pcB*100).toFixed(1)}%</b> <span style="opacity:.6">vs previous</span>`:'');
-    svg+=`<g class="sal-bar" data-stip="${escHtml(tip)}" style="cursor:default"><rect x="${xa.toFixed(1)}" y="${Y(m.base)}" width="${w.toFixed(1)}" height="${Math.max(0,Y(0)-Y(m.base))}" fill="#c6ecda" rx="3"/>`
-      +(on&&m.bonus>0?`<rect x="${xa.toFixed(1)}" y="${Y(m.total)}" width="${w.toFixed(1)}" height="${Math.max(0,Y(m.base)-Y(m.total))}" fill="#5fd3a6" rx="3"/>`:'')+(isCur?`<rect x="${xa.toFixed(1)}" y="${Y(V(m)).toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(0,Y(0)-Y(V(m))).toFixed(1)}" fill="none" stroke="#2fae82" stroke-width="1.6" rx="3" style="pointer-events:none"/>`:'')+`</g>`;
+    svg+=`<g class="sal-bar" data-stip="${escHtml(tip)}" style="cursor:default"><rect x="${xa.toFixed(1)}" y="${Y(m.base)}" width="${w.toFixed(1)}" height="${Math.max(0,Y(0)-Y(m.base))}" fill="${baseC}" rx="3"/>`
+      +(on&&m.bonus>0?`<rect x="${xa.toFixed(1)}" y="${Y(m.total)}" width="${w.toFixed(1)}" height="${Math.max(0,Y(m.base)-Y(m.total))}" fill="${bonC}" rx="3"/>`:'')+(isCur?`<rect x="${xa.toFixed(1)}" y="${Y(V(m)).toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(0,Y(0)-Y(V(m))).toFixed(1)}" fill="none" stroke="${ringC}" stroke-width="1.6" rx="3" style="pointer-events:none"/>`:'')+`</g>`;
     if(w>=20)svg+=`<text x="${(xa+w/2).toFixed(1)}" y="${(Y(V(m))-3).toFixed(1)}" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor" style="pointer-events:none">${_salK(V(m))}</text>`;
     const pc=on?m.pctTotal:m.pct;
     if(i&&pc!=null){const lbl=`${pc>=0?'+':''}${(pc*100).toFixed(1)}%`;
-      svg+=w>=26?`<text x="${(xa+w/2).toFixed(1)}" y="${(Y(m.base)+11).toFixed(1)}" text-anchor="middle" font-size="8.5" font-weight="700" fill="${pc>=0?'#0b6b4b':'#b91c1c'}">${lbl}</text>`:`<text x="${(xa+w).toFixed(1)}" y="${(Y(V(m))-4).toFixed(1)}" text-anchor="end" font-size="8" font-weight="700" fill="${pc>=0?'#0b6b4b':'#b91c1c'}" stroke="#fff" stroke-width="2.5" paint-order="stroke">${lbl}</text>`;}
+      svg+=w>=26?`<text x="${(xa+w/2).toFixed(1)}" y="${(Y(m.base)+11).toFixed(1)}" text-anchor="middle" font-size="8.5" font-weight="700" fill="${pc>=0?posC:(dk?'#fca5a5':'#b91c1c')}">${lbl}</text>`:`<text x="${(xa+w).toFixed(1)}" y="${(Y(V(m))-4).toFixed(1)}" text-anchor="end" font-size="8" font-weight="700" fill="${pc>=0?posC:(dk?'#fca5a5':'#b91c1c')}" stroke="${dk?'#1c1c26':'#fff'}" stroke-width="2.5" paint-order="stroke">${lbl}</text>`;}
   });
   // projected (future) part of the last bar = washed out; Today flag
   if(tEnd>t1){const xt=X(t1);svg+=`<rect x="${xt.toFixed(1)}" y="${T}" width="${(X(tEnd)-xt).toFixed(1)}" height="${(Y(0)-T).toFixed(1)}" fill="var(--card-bg,#fff)" opacity=".55" style="pointer-events:none"/>`;}
