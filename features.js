@@ -9314,23 +9314,26 @@ function _salMetrics(rows){ // rows ascending → per-row calc
 const _salK=n=>n==null||isNaN(n)?'':'$'+(Math.round(n/100)/10).toString().replace(/\.0$/,'')+'k';
 const _salMoney=n=>n==null||isNaN(n)?'—':'$'+Math.round(n).toLocaleString('en-US');
 const _salPct=n=>n==null||isNaN(n)?'—':`<span style="color:${n>=0?'#16a34a':'#ef4444'}">${n>=0?'+':''}${(n*100).toFixed(1)}%</span>`;
+let _salBonusState=null;
+function _salBonusOn(){if(_salBonusState===null){try{_salBonusState=localStorage._salBonus==='1';}catch(e){_salBonusState=false;}}return _salBonusState;}
+function _salToggleBonus(){_salBonusState=!_salBonusOn();try{localStorage._salBonus=_salBonusState?'1':'';}catch(e){}const c=document.getElementById('salCard');if(c)c.innerHTML=_salCardInner();}
 function _salLegend(){
   if(!_salRows||!_salRows.length)return '<div style="flex:1"></div>';
-  const rows=_salRows.filter(r=>r.base_salary!=null&&r.base_salary!==''),M=_salMetrics(rows),hasBonus=M.some(m=>m.bonus>0),hasLine=rows.length>1&&!!_salCpiAt(d2s(new Date()));
+  const rows=_salRows.filter(r=>r.base_salary!=null&&r.base_salary!==''),M=_salMetrics(rows),hasBonus=_salBonusOn()&&M.some(m=>m.bonus>0),hasLine=rows.length>1&&!!_salCpiAt(d2s(new Date()));
   const sw=(c,t)=>`<span style="display:inline-flex;align-items:center;gap:4px"><span style="width:8px;height:8px;border-radius:2px;background:${c};display:inline-block"></span>${t}</span>`;
-  return `<div style="flex:1;display:flex;gap:10px;font-size:9px;color:var(--muted);justify-content:center;align-items:center;flex-wrap:wrap;padding:0 8px">${sw('#c6ecda','Base')}${hasBonus?sw('#5fd3a6','Bonus'):''}${hasLine?`<span style="display:inline-flex;align-items:center;gap:4px"><span style="width:14px;height:0;border-top:2px dashed #b08a4f;display:inline-block"></span>First salary + inflation</span>`:''}</div>`;
+  return `<div style="flex:1;display:flex;gap:10px;font-size:9px;color:var(--muted);justify-content:center;align-items:center;flex-wrap:wrap;padding:0 8px">${sw('#c6ecda','Base')}${hasBonus?sw('#5fd3a6','Bonus'):''}${hasLine?`<span style="display:inline-flex;align-items:center;gap:4px"><span style="width:14px;height:0;border-top:2px dashed #b08a4f;display:inline-block"></span>Inflation</span>`:''}</div>`;
 }
 function _salCardInner(){
   _salPersist();
   const hdr=`<div class="fin-card-hdr" style="position:relative"><span class="fin-card-title">Earnings</span>${_salLegend()}
-    <div style="display:flex;gap:4px;align-items:center"><button class="fin-hist-btn" onclick="openSalPop(true)">History</button><button class="fin-add-btn" onclick="openSalPop()" title="Add salary entry" style="font-size:16px;padding:0 4px;line-height:1">+</button></div></div>`;
+    <div style="display:flex;gap:4px;align-items:center"><button class="fin-hist-btn" onclick="_salToggleBonus()" title="Include bonus in bars, labels and inflation comparison" style="${_salBonusOn()?'background:rgba(95,211,166,.22);border-color:rgba(95,211,166,.6);color:var(--text)':''}">Bonus</button><button class="fin-hist-btn" onclick="openSalPop(true)">History</button><button class="fin-add-btn" onclick="openSalPop()" title="Add salary entry" style="font-size:16px;padding:0 4px;line-height:1">+</button></div></div>`;
   if(_salRows===null)return hdr+`<div style="height:170px"></div>`;
   if(!_salRows.length)return hdr+`<div style="padding:18px 16px;color:var(--muted);font-size:12px">No entries yet — click + to add your first job / raise.</div>`;
   return hdr+`<div style="padding:0 12px 12px">${_salChart()}</div>`;
 }
 // Chart: stacked BARS per salary period (base + bonus, zero baseline) + ONE line = base+bonus restated in today's dollars (CPI). Line above a bar top = you've kept up / gained; below = inflation ate it.
 function _salTipMove(e){
-  const g=e.target.closest&&e.target.closest('.sal-bar');let t=document.getElementById('salTip');
+  const g=e.target.closest&&e.target.closest('.sal-line,.sal-bar');let t=document.getElementById('salTip');
   if(!g){if(t)t.style.display='none';return;}
   if(!t){t=document.createElement('div');t.id='salTip';t.style.cssText='position:fixed;z-index:10050;pointer-events:none;background:var(--gb,rgba(255,255,255,.96));backdrop-filter:blur(14px);border:1px solid var(--border,rgba(0,0,0,.1));border-radius:10px;padding:8px 11px;font-size:11px;line-height:1.5;white-space:pre-line;color:var(--text);box-shadow:0 6px 20px rgba(0,0,0,.16)';document.body.appendChild(t);}
   t.textContent=g.dataset.tip;t.style.display='block';
@@ -9350,9 +9353,9 @@ function _salChart(){
   const hasBonus=M.some(m=>m.bonus>0);
   const rEnd=rows.map(r=>r.end_date&&r.end_date>=r.effective_date?new Date(r.end_date+'T23:59:59').getTime():null);
   // Dashed 'pace' line: FIRST salary (base+bonus) restated in each period's dollars via CPI — a bar above the line = real gain, below = inflation ate it. Last point = first salary in today's $.
-  const c0=_salCpiAt(rows[0].effective_date),base0=M[0].total,pts=[];
+  const on=_salBonusOn(),V=m=>on?m.total:m.base,c0=_salCpiAt(rows[0].effective_date),base0=V(M[0]),pts=[];
   if(c0&&nowCpi&&rows.length>1)rows.forEach((r,i)=>{const c=i===rows.length-1?nowCpi:_salCpiAt(r.effective_date);pts.push({i,v:c?base0*c/c0:null});});
-  const maxV=Math.max(...M.map(m=>m.total),...pts.filter(p=>p.v!=null).map(p=>p.v))*1.12,minV=0;
+  const maxV=Math.max(...M.map(V),...pts.filter(p=>p.v!=null).map(p=>p.v))*1.12,minV=0;
   const Y=v=>T+(H-T-B)*(1-(v-minV)/Math.max(1,maxV-minV));
   const k=n=>'$'+Math.round(n/1000)+'k';
   let svg=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;height:auto;display:block;overflow:visible">`;
@@ -9365,24 +9368,25 @@ function _salChart(){
     ctr[i]=xa+w/2;
     const tip=`${r.company}${r.role_title?' · '+r.role_title:''}\n${_salDateDis(r.effective_date)}${r.end_date?' – '+_salDateDis(r.end_date):''}\nSalary ${_salMoney(m.base)}\nBonus ${m.bonus>0?_salMoney(m.bonus)+(r.bonus_pct?' ('+(+r.bonus_pct)+'%)':''):'—'}\n`+(i&&m.pct!=null?`Increase ${m.pct>=0?'+':''}${(m.pct*100).toFixed(1)}% vs previous`:'Increase —');
     svg+=`<g class="sal-bar" data-tip="${escHtml(tip)}" style="cursor:default"><rect x="${xa.toFixed(1)}" y="${Y(m.base)}" width="${w.toFixed(1)}" height="${Math.max(0,Y(0)-Y(m.base))}" fill="#c6ecda" rx="1.5"/>`
-      +(m.bonus>0?`<rect x="${xa.toFixed(1)}" y="${Y(m.total)}" width="${w.toFixed(1)}" height="${Math.max(0,Y(m.base)-Y(m.total))}" fill="#5fd3a6" rx="1.5"/>`:'')+`</g>`;
-    if(w>=20)svg+=`<text x="${(xa+w/2).toFixed(1)}" y="${(Y(m.total)-3).toFixed(1)}" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor" style="pointer-events:none">${_salK(m.total)}</text>`;
-    if(i&&m.pct!=null){const lbl=`${m.pct>=0?'+':''}${(m.pct*100).toFixed(1)}%`;
-      svg+=w>=26?`<text x="${(xa+w/2).toFixed(1)}" y="${(Y(m.base)+11).toFixed(1)}" text-anchor="middle" font-size="8.5" font-weight="700" fill="${m.pct>=0?'#0b6b4b':'#b91c1c'}">${lbl}</text>`:`<text x="${(xa+w).toFixed(1)}" y="${(Y(m.total)-4).toFixed(1)}" text-anchor="end" font-size="8" font-weight="700" fill="${m.pct>=0?'#0b6b4b':'#b91c1c'}" stroke="#fff" stroke-width="2.5" paint-order="stroke">${lbl}</text>`;}
+      +(on&&m.bonus>0?`<rect x="${xa.toFixed(1)}" y="${Y(m.total)}" width="${w.toFixed(1)}" height="${Math.max(0,Y(m.base)-Y(m.total))}" fill="#5fd3a6" rx="1.5"/>`:'')+`</g>`;
+    if(w>=20)svg+=`<text x="${(xa+w/2).toFixed(1)}" y="${(Y(V(m))-3).toFixed(1)}" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor" style="pointer-events:none">${_salK(V(m))}</text>`;
+    const pc=on?m.pctTotal:m.pct;
+    if(i&&pc!=null){const lbl=`${pc>=0?'+':''}${(pc*100).toFixed(1)}%`;
+      svg+=w>=26?`<text x="${(xa+w/2).toFixed(1)}" y="${(Y(m.base)+11).toFixed(1)}" text-anchor="middle" font-size="8.5" font-weight="700" fill="${pc>=0?'#0b6b4b':'#b91c1c'}">${lbl}</text>`:`<text x="${(xa+w).toFixed(1)}" y="${(Y(V(m))-4).toFixed(1)}" text-anchor="end" font-size="8" font-weight="700" fill="${pc>=0?'#0b6b4b':'#b91c1c'}" stroke="#fff" stroke-width="2.5" paint-order="stroke">${lbl}</text>`;}
   });
   // projected (future) part of the last bar = washed out; Today flag
   if(tEnd>t1){const xt=X(t1);svg+=`<rect x="${xt.toFixed(1)}" y="${T}" width="${(X(tEnd)-xt).toFixed(1)}" height="${(Y(0)-T).toFixed(1)}" fill="var(--card-bg,#fff)" opacity=".55" style="pointer-events:none"/>`;}
   {const xt=X(t1);svg+=`<line x1="${xt.toFixed(1)}" x2="${xt.toFixed(1)}" y1="${T-2}" y2="${Y(0)}" stroke="#9ca3af" stroke-width="1" stroke-dasharray="3 2" style="pointer-events:none"/><text x="${xt.toFixed(1)}" y="${T-4}" text-anchor="middle" font-size="7.5" font-weight="700" fill="#9ca3af">Today</text>`;}
-  let sum='';
   const lp=pts.filter(p=>p.v!=null);
   if(lp.length>1){
-    svg+=`<polyline points="${lp.map(p=>ctr[p.i].toFixed(1)+','+Y(p.v).toFixed(1)).join(' ')}" fill="none" stroke="#b08a4f" stroke-width="2" stroke-dasharray="4 3" stroke-linecap="round" stroke-linejoin="round" style="pointer-events:none"/>`;
-    const e=lp[lp.length-1];svg+=`<text x="${(ctr[e.i]+3).toFixed(1)}" y="${(Y(e.v)+11).toFixed(1)}" font-size="8.5" font-weight="700" fill="#8a6a35" style="pointer-events:none">${_salK(e.v)}</text>`;
-    const last=M[M.length-1].total,nom=last/base0-1,infl=nowCpi/c0-1,real=(1+nom)/(1+infl)-1;
-    sum=`<div style="display:flex;gap:12px;justify-content:center;flex-wrap:wrap;font-size:10px;color:var(--muted);padding-top:2px"><span>First → now <b style="color:var(--text)">${_salK(base0)} → ${_salK(last)}</b> <span style="color:${nom>=0?'#16a34a':'#ef4444'}">${nom>=0?'+':''}${(nom*100).toFixed(0)}%</span></span><span>Inflation <b style="color:#8a6a35">+${(infl*100).toFixed(0)}%</b></span><span>Real raise <b style="color:${real>=0?'#16a34a':'#ef4444'}">${real>=0?'+':''}${(real*100).toFixed(1)}%</b></span></div>`;
+    const pl=lp.map(p=>ctr[p.i].toFixed(1)+','+Y(p.v).toFixed(1)).join(' ');
+    const last=V(M[M.length-1]),nom=last/base0-1,infl=nowCpi/c0-1,real=(1+nom)/(1+infl)-1,e=lp[lp.length-1];
+    const tip=`First → now${on?' (incl. bonus)':''}\n${_salMoney(base0)} → ${_salMoney(last)}  (${nom>=0?'+':''}${(nom*100).toFixed(0)}%)\nInflation  +${(infl*100).toFixed(0)}%  (first salary = ${_salMoney(e.v)} today)\nReal raise  ${real>=0?'+':''}${(real*100).toFixed(1)}%`;
+    svg+=`<polyline points="${pl}" fill="none" stroke="#b08a4f" stroke-width="1.4" stroke-dasharray="3 3" stroke-linecap="round" stroke-linejoin="round" opacity=".7" style="pointer-events:none"/>`
+      +`<polyline class="sal-line" data-tip="${escHtml(tip)}" points="${pl}" fill="none" stroke="transparent" stroke-width="12" style="cursor:default"/>`;
   }
   svg+='</svg>';
-  return svg.replace('<svg ','<svg onmousemove="_salTipMove(event)" onmouseleave="_salTipHide()" ')+sum;
+  return svg.replace('<svg ','<svg onmousemove="_salTipMove(event)" onmouseleave="_salTipHide()" ');
 }
 // ── Salary history popup (mirrors Purchase History popup: open/close/Esc/outside-click/always-editable cells) ──
 // `+` opens the popup AND adds a blank row at the top focused on Company (start date defaults to today) — one click, start typing.
