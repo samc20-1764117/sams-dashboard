@@ -9343,7 +9343,7 @@ function _salTipHide(){const t=document.getElementById('salTip');if(t)t.style.di
 function _salChart(){
   const rows=_salRows.filter(r=>r.base_salary!=null&&r.base_salary!==''),M=_salMetrics(rows);
   if(!rows.length)return '<div style="color:var(--muted);font-size:12px;padding:6px 4px">Add a base salary to see the trend.</div>';
-  const W=420,H=130,L=30,R=34,T=8,B=20;
+  const W=420,H=130,L=30,R=6,T=8,B=20;
   const t0=new Date(rows[0].effective_date+'T00:00:00').getTime(),t1=Date.now();
   const rt=rows.map(r=>new Date(r.effective_date+'T00:00:00').getTime());
   // Latest role with no end date is projected to run a full year from its start (shaded as 'projected'); a vertical Today flag marks where we are.
@@ -9364,12 +9364,13 @@ function _salChart(){
   for(let y=y0+1;y<=y1;y+=yStep){const x=X(new Date(y,0,1).getTime());svg+=`<text x="${x}" y="${H-6}" text-anchor="middle" font-size="8" fill="currentColor" opacity=".55">${y}</text>`;}
   // bars: one per salary period (start → next start / today)
   const ctr=[];
+  let cur=-1;rows.forEach((r,i)=>{if(rt[i]<=t1&&(rEnd[i]==null||rEnd[i]>=t1))cur=i;});
   rows.forEach((r,i)=>{const m=M[i],xa=X(rt[i]),xb=(rEnd[i]!=null?X(Math.min(rEnd[i],tEnd)):(i<rows.length-1?X(rt[i+1]):X(tEnd)))-(i<rows.length-1?1.5:0),w=Math.max(2,xb-xa);
-    ctr[i]=xa+w/2;
+    ctr[i]=xa+w/2;const isCur=i===cur;
     const E=escHtml,G=v=>v>=0?'#16a34a':'#ef4444',pcB=(on?m.pctTotal:m.pct);
     const tip=`<b>${E(r.company)}</b>${r.role_title?' · '+E(r.role_title):''}\n<span style="opacity:.6">${_salDateDis(r.effective_date)}${r.end_date?' – '+_salDateDis(r.end_date):''}</span>\nSalary <b>${_salMoney(m.base)}</b>\n`+(m.bonus>0?`Bonus <b>${_salMoney(m.bonus)}</b>${r.bonus_pct?' ('+(+r.bonus_pct)+'%)':''}\n`:'')+(i&&pcB!=null?`Increase <b style="color:${G(pcB)}">${pcB>=0?'+':''}${(pcB*100).toFixed(1)}%</b> <span style="opacity:.6">vs previous</span>`:'');
     svg+=`<g class="sal-bar" data-stip="${escHtml(tip)}" style="cursor:default"><rect x="${xa.toFixed(1)}" y="${Y(m.base)}" width="${w.toFixed(1)}" height="${Math.max(0,Y(0)-Y(m.base))}" fill="#c6ecda" rx="3"/>`
-      +(on&&m.bonus>0?`<rect x="${xa.toFixed(1)}" y="${Y(m.total)}" width="${w.toFixed(1)}" height="${Math.max(0,Y(m.base)-Y(m.total))}" fill="#5fd3a6" rx="3"/>`:'')+`</g>`;
+      +(on&&m.bonus>0?`<rect x="${xa.toFixed(1)}" y="${Y(m.total)}" width="${w.toFixed(1)}" height="${Math.max(0,Y(m.base)-Y(m.total))}" fill="#5fd3a6" rx="3"/>`:'')+(isCur?`<rect x="${xa.toFixed(1)}" y="${Y(V(m)).toFixed(1)}" width="${w.toFixed(1)}" height="${Math.max(0,Y(0)-Y(V(m))).toFixed(1)}" fill="none" stroke="#2fae82" stroke-width="1.6" rx="3" style="pointer-events:none"/>`:'')+`</g>`;
     if(w>=20)svg+=`<text x="${(xa+w/2).toFixed(1)}" y="${(Y(V(m))-3).toFixed(1)}" text-anchor="middle" font-size="8" font-weight="700" fill="currentColor" style="pointer-events:none">${_salK(V(m))}</text>`;
     const pc=on?m.pctTotal:m.pct;
     if(i&&pc!=null){const lbl=`${pc>=0?'+':''}${(pc*100).toFixed(1)}%`;
@@ -9377,7 +9378,7 @@ function _salChart(){
   });
   // projected (future) part of the last bar = washed out; Today flag
   if(tEnd>t1){const xt=X(t1);svg+=`<rect x="${xt.toFixed(1)}" y="${T}" width="${(X(tEnd)-xt).toFixed(1)}" height="${(Y(0)-T).toFixed(1)}" fill="var(--card-bg,#fff)" opacity=".55" style="pointer-events:none"/>`;}
-  {const xt=X(t1);svg+=`<line x1="${xt.toFixed(1)}" x2="${xt.toFixed(1)}" y1="${T-2}" y2="${Y(0)}" stroke="#9ca3af" stroke-width="1" stroke-dasharray="3 2" style="pointer-events:none"/><text x="${xt.toFixed(1)}" y="${T-4}" text-anchor="middle" font-size="7.5" font-weight="700" fill="#9ca3af">Today</text>`;}
+  {const xt=X(t1);svg+=`<line x1="${xt.toFixed(1)}" x2="${xt.toFixed(1)}" y1="${T-2}" y2="${Y(0)}" stroke="#9ca3af" stroke-width="1" stroke-dasharray="3 2" style="pointer-events:none"/>`;}
   const lp=pts.filter(p=>p.v!=null);
   if(lp.length>1){
     const pl=lp.map(p=>ctr[p.i].toFixed(1)+','+Y(p.v).toFixed(1)).join(' ');
