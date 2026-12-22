@@ -6,3 +6,9 @@ node_modules/
 *.pem
 *.key
 .claude/skills/
+
+# local data backups — contain personal data, never commit/serve
+backup_auto.json
+backup_cron.log
+backup*.json
+backup*.log
