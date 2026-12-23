@@ -50,7 +50,7 @@ function slug(c){return(c||'other').toLowerCase().replace(/\s+/g,'-');}
 
 // ── State ──────────────────────────────────────────────────────────────────────
 let cfg={url:'https://gtirvyrqfuuuxkkqaeap.supabase.co',key:'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imd0aXJ2eXJxZnV1dXhra3FhZWFwIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzMwODY3NjAsImV4cCI6MjA4ODY2Mjc2MH0.6rtA0WeUUAcuV_sNVrxAbaaviPxPwNakh_bk7uylAOo',showAutoTB:true};
-let st={tasks:[],recurring:[],shopping:[],blocks:[],travel:[],birthdays:[],ideas:[],pup_skills:[],pupSessions:[],pupWeeklyFocus:[],recipes:[],videos:[],autoTimeblocks:[],autoTBOverrides:[],wrRules:[],wrOverrides:[],groceryStaples:[],groceryList:[],mealPlan:[],packTemplates:[],packItems:[],finance:[],finSubs:[],finPoints:[],easyMeals:[],cinemaItems:[],flights:[],habits:[],habitLogs:[],_grocStapleSkips:{},_holidayDates:{}};
+let st={tasks:[],recurring:[],shopping:[],blocks:[],travel:[],birthdays:[],ideas:[],principles:[],pup_skills:[],pupSessions:[],pupWeeklyFocus:[],recipes:[],videos:[],autoTimeblocks:[],autoTBOverrides:[],wrRules:[],wrOverrides:[],groceryStaples:[],groceryList:[],mealPlan:[],packTemplates:[],packItems:[],finance:[],finSubs:[],finPoints:[],easyMeals:[],cinemaItems:[],flights:[],habits:[],habitLogs:[],_grocStapleSkips:{},_holidayDates:{}};
 let dayOff=0,wkOff=0,moOff=0,wrRecOff=0,sbOpen=true,activePg='overview';
 let _wkGoalsCollapsed=localStorage.getItem('_wkGoalsCollapsed')==='1';
 let _todTbCollapsed=localStorage.getItem('_todTbCollapsed')==='1';
@@ -377,7 +377,7 @@ async function syncAll(silent=false){
     if(pendingBlockIds.size)_force.add('time_blocks');
     const _dirty=t=>!_vMap||_force.has(t)||_vMap[t]===undefined||_tblVer[t]!==_vMap[t];
     const _gv=(fn,t,qs)=>_dirty(t)?fn('GET',t,null,qs):Promise.resolve(null);
-    const[tasks,shop,trav,bdays,pupSkills,pupSessionsDb,pupWkFocusDb,recipes,videosDb,gStaples,gList,mealPlanDb,packTplDb,packItemDb,finDb,finSubDb,finPointsDb,ideasDb,cinemaDb,habitsDb,habitLogsDb,clientKv,flightsDb]=await Promise.all([
+    const[tasks,shop,trav,bdays,pupSkills,pupSessionsDb,pupWkFocusDb,recipes,videosDb,gStaples,gList,mealPlanDb,packTplDb,packItemDb,finDb,finSubDb,finPointsDb,ideasDb,cinemaDb,habitsDb,habitLogsDb,clientKv,flightsDb,principlesDb]=await Promise.all([
       _gv(sbReq,'tasks','?order=due_date.asc.nullslast&select=*'),
       _gv(sbReq,'shopping_list','?order=shop_order.asc.nullslast,store.asc,name.asc&select=*'),
       _gv(sbReq,'travel','?order=start_date.asc&select=*'),
@@ -401,8 +401,10 @@ async function syncAll(silent=false){
       _gv(sbReqSilent,'habit_logs','?select=*'),
       _gv(sbReqSilent,'client_kv','?select=*'),
       // Flights: today-forward only (by flight date, not email date) and never 'ignored' ones.
-      _gv(sbReqSilent,'flights','?review_state=neq.ignored&depart_local=gte.'+tod()+'T00:00:00&order=depart_local.asc&select=*')
+      _gv(sbReqSilent,'flights','?review_state=neq.ignored&depart_local=gte.'+tod()+'T00:00:00&order=depart_local.asc&select=*'),
+      _gv(sbReqSilent,'principles','?order=rank.asc,created_at.asc&select=*')
     ]);
+    if(principlesDb)st.principles=principlesDb;
     if(flightsDb)st.flights=flightsDb;
     if(ideasDb)st.ideas=ideasDb;
     if(cinemaDb)st.cinemaItems=cinemaDb;
