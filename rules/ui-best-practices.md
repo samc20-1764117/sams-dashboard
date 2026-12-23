@@ -41,3 +41,15 @@ Structure: `header` (tinted bg + 1px bottom border, title 14px/700, ✕ at right
 - Bump `?v=` in index.html + `_BUILD` + version.json whenever js/css change (use `sed -i ''`).
 - Test UI with a standalone HTML in repo root served by `python3 -m http.server`; stub `st`/`sbReq`; screenshot light + dark; delete after.
 - New table = migration with owner-only RLS + `table_versions` trigger; new column = migration file, tell Sam to run it.
+
+## Apple HIG sources (where these rules come from)
+Researched 2026-12-23; only claims actually seen in the cited pages. Re-check the live pages before relying on exact numbers.
+- **Min text size** — macOS 10pt, iOS 11pt; widgets keep ≥11pt; avoid Ultralight/Thin/Light, prefer Regular→Bold. → Accessibility https://developer.apple.com/design/human-interface-guidelines/accessibility · Typography https://developer.apple.com/design/human-interface-guidelines/typography · Widgets https://developer.apple.com/design/human-interface-guidelines/components/system-experiences/widgets
+- **Hierarchy via size/weight/color; important items top/leading; negative space, containers or separators group related items; progressive disclosure** → Layout https://developer.apple.com/design/human-interface-guidelines/layout · Typography (above)
+- **Hit regions & spacing** — buttons ≥44×44pt (touch); ~12pt padding around bezeled controls, ~24pt around unbezeled → Accessibility, Buttons https://developer.apple.com/design/human-interface-guidelines/buttons
+- **Concentric corners** — inner radius + padding = outer radius; continuous corners; capsule = radius half the height → WWDC25 "Get to know the new design system" https://developer.apple.com/videos/play/wwdc2025/356/ · WWDC25 "Meet Liquid Glass" https://developer.apple.com/videos/play/wwdc2025/219/
+- **Depth is for hierarchy, not decoration; sheets recede the window behind them; keep glass/effects off the content layer; secondary text for descriptions/footnotes/subtitles** → Materials https://developer.apple.com/design/human-interface-guidelines/materials
+- **Contrast** — WCAG AA: 4.5:1 text ≤17pt, 3:1 for ≥18pt or bold → Accessibility.
+
+### Applied so far
+- Overview (`#page-overview` scoped, 2026-12-23): card titles 11px, pills 10px, progress stats 10px; row radius 10 (concentric to card r16 − 6px inset); invisible 5px hit halo on `.btn-xs`/`.btn-plus`.

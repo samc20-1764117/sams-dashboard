@@ -2434,3 +2434,15 @@ body.dark .pr-row{border-top-color:rgba(255,255,255,.08)}
 .pr-btn{border:1px solid rgba(120,113,145,.3);background:transparent;color:inherit;font:inherit;font-size:12px;font-weight:600;padding:7px 16px;border-radius:9px;cursor:pointer}.pr-btn:hover{background:rgba(120,120,140,.12)}
 .pr-btn.pr-save{background:var(--accent);border-color:var(--accent);color:#fff}.pr-btn.pr-save:hover{filter:brightness(1.08);background:var(--accent)}
 @media(max-width:560px){.pr-row{flex-wrap:wrap}.pr-mb{padding:14px}}
+
+/* ── Overview × Apple HIG pass (2026-12-23) — see rules/ui-best-practices.md "Apple HIG sources" ── */
+/* 1 Type floor: HIG min text 10pt macOS / 11pt iOS; widgets ≥11pt. Card titles 10→11, pills & progress stats 9→10 */
+#page-overview .ct{font-size:11px}
+#page-overview .ch-prog .ct,#page-overview .ch-prog-stat{font-size:10px}
+#page-overview .ch-prog-stat .pct{font-size:11px}
+#page-overview .cpill{font-size:10px}
+/* 2 Concentric corners: inner radius = outer radius − padding. Card r=16, rows inset 6px → rows r=10 (was 7) */
+#page-overview .ti{border-radius:10px}
+/* 3 Larger hit targets without changing the look: invisible 5px halo on small buttons (HIG: generous hit regions) */
+#page-overview .btn-xs,#page-overview .btn-plus{position:relative}
+#page-overview .btn-xs::after,#page-overview .btn-plus::after{content:'';position:absolute;inset:-5px}
