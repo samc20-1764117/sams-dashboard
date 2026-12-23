@@ -128,7 +128,8 @@ function openPrincipleModal(id){
   });
   T.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.metaKey&&!e.ctrlKey){e.preventDefault();S.focus();}});
   S.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.metaKey&&!e.ctrlKey){e.preventDefault();N.focus();}});
-  const _line=()=>{const sl=getSelection();if(!sl.rangeCount)return null;const r=document.createRange();r.selectNodeContents(N);r.setEnd(sl.anchorNode,sl.anchorOffset);const before=r.toString().split('\n').pop();const r2=document.createRange();r2.selectNodeContents(N);r2.setStart(sl.anchorNode,sl.anchorOffset);const after=r2.toString().split('\n')[0];return {before,after,sl};};
+  const _txt=r=>{const d=document.createElement('div');d.appendChild(r.cloneContents());d.querySelectorAll('br').forEach(x=>x.replaceWith('\n'));d.querySelectorAll('div,p').forEach(x=>x.prepend('\n'));return d.textContent.replace(/\u00a0/g,' ');};
+  const _line=()=>{const sl=getSelection();if(!sl.rangeCount||!N.contains(sl.anchorNode))return null;const r=document.createRange();r.selectNodeContents(N);r.setEnd(sl.anchorNode,sl.anchorOffset);const before=_txt(r).split('\n').pop();const r2=document.createRange();r2.selectNodeContents(N);r2.setStart(sl.anchorNode,sl.anchorOffset);const after=_txt(r2).split('\n')[0];return {before,after,sl};};
   N.addEventListener('keydown',e=>{
     if(e.metaKey||e.ctrlKey||e.altKey)return;
     const L=_line();if(!L||!L.sl.isCollapsed)return;
