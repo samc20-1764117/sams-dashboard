@@ -2538,9 +2538,9 @@ body.dark .pr-card.pr-focus{border-color:rgba(245,165,36,.28);background:rgba(24
 body.dark .pr-sub .pr-hl,body.dark .pr-notes .pr-hl{color:#1c1917}
 
 /* Overview quick links: Reminders is the hero — others fade back, it gets a soft accent glow */
-.ql-grid .ql-btn:not(#prQL){opacity:.6;transition:opacity .18s}
+.ql-grid .ql-btn:not(#prQL){opacity:.85;transition:opacity .18s}
 .ql-grid .ql-btn:not(#prQL):hover{opacity:1}
-#prQL{opacity:1;color:var(--text);font-weight:700;box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 28%,transparent),0 0 16px color-mix(in srgb,var(--accent) 32%,transparent);transition:box-shadow .2s,transform .2s}
-#prQL:hover{box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent),0 0 22px color-mix(in srgb,var(--accent) 45%,transparent)}
+#prQL{opacity:1;color:var(--text);font-weight:700;box-shadow:0 0 0 1px rgba(125,170,215,.35),0 0 16px rgba(125,170,215,.38);transition:box-shadow .2s,transform .2s}
+#prQL:hover{box-shadow:0 0 0 1px rgba(125,170,215,.5),0 0 22px rgba(125,170,215,.5)}
 /* tooltip heading: sentence case, neutral */
 .pr-tip-h{text-transform:none;letter-spacing:0;font-size:12px;font-weight:700;color:var(--muted)}
