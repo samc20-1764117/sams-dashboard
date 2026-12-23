@@ -16,14 +16,14 @@
 <link rel="stylesheet" href="fonts/dmsans.css?v=1">
 <title>Sam's Dashboard</title>
 <script>
-window._BUILD='20261223u';var BUILD=window._BUILD;
+window._BUILD='20261223v';var BUILD=window._BUILD;
 if(sessionStorage._mReloaded===BUILD);else{
   fetch('/version.json?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
     if(d.v&&d.v!==BUILD){sessionStorage._mReloaded=d.v;location.reload();}
   }).catch(function(){});
 }
 </script>
-<link rel="stylesheet" href="styles.css?v=20261223u">
+<link rel="stylesheet" href="styles.css?v=20261223v">
 <script>(function(){try{var s=JSON.parse(localStorage.getItem('samdash_v7')||'{}');var d=document.documentElement;var isDk=!!(s.cfg&&s.cfg.dark);if(isDk)d.classList.add('init-dark');
   /* Body colors mirrored from THEMES[key].body in features.js (~line 7850) — duplicated here
      since this runs before features.js loads, purely so the native title bar / PWA chrome
@@ -111,6 +111,8 @@ if(sessionStorage._mReloaded===BUILD);else{
     <span class="ov-topbar-date topbar-date" id="ovTopDate"></span>
     <div class="ov-topbar-right"><span class="ov-topbar-dot"></span><span class="ov-topbar-time topbar-time" id="ovTopTime"></span></div>
   </div>
+    <!-- Floating dock (replaces Quick Links, Overview only) -->
+    <nav class="ov-dock" id="ovDock" aria-label="Pages"><a class="dk" data-n="Videos" href="#videos" onclick="event.preventDefault();showPage('videos')" style="--g1:#ff7a6b;--g2:#ff5a4d"><span class="ql-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg></span></a><a class="dk" data-n="Finance" href="#finance" onclick="event.preventDefault();showPage('finance')" style="--g1:#5fd08a;--g2:#34b866"><span class="ql-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span></a><a class="dk" data-n="Pups" href="#pups" onclick="event.preventDefault();showPage('pups')" style="--g1:#ffb04a;--g2:#ff9500"><span class="ql-icon"><img class="ql-pic" src="./sunny_headshot.png" style="width:20px;height:20px;border-radius:50%;object-fit:cover"><img class="ql-pic" src="./mochi_headshot.png" style="width:20px;height:20px;border-radius:50%;object-fit:cover;margin-left:-2px"><svg class="ql-icon-fallback" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"><ellipse cx="8.6" cy="5.6" rx="1.9" ry="2.6"/><ellipse cx="15.4" cy="5.6" rx="1.9" ry="2.6"/><ellipse cx="3.7" cy="9.8" rx="1.6" ry="1.9"/><ellipse cx="20.3" cy="9.8" rx="1.6" ry="1.9"/><path d="M6.3,16.6 C6.3,13.8 8.7,12.3 12,12.3 C15.3,12.3 17.7,13.8 17.7,16.6 C17.7,20 14.5,22.2 12,22.2 C9.5,22.2 6.3,20 6.3,16.6 Z"/></svg></span></a><a class="dk" data-n="Birthdays" href="#birthdays" onclick="event.preventDefault();showPage('birthdays')" style="--g1:#ff7eb0;--g2:#ff4f93"><span class="ql-icon"><svg width="18" height="20" viewBox="2 4 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="18" height="4" rx="1"/><rect x="5" y="14" width="14" height="8" rx="1"/><line x1="12" y1="10" x2="12" y2="22"/><path d="M12 10c-2-3-5-3-5-1s3 1 5 1"/><path d="M12 10c2-3 5-3 5-1s-3 1-5 1"/></svg></span></a><a class="dk" data-n="Ideas" href="#ideas" onclick="event.preventDefault();showPage('ideas')" style="--g1:#8f8cff;--g2:#6b66f5"><span class="ql-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg></span></a><a class="dk" data-n="Recipes" href="#recipes" onclick="event.preventDefault();showPage('recipes')" style="--g1:#5db7ff;--g2:#2f8fff"><span class="ql-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3"/><path d="M18 22V15"/></svg></span></a></nav>
   <div class="overview-cols">
     <div class="overview-left">
     <!-- Today + Time Block -->
@@ -176,6 +178,7 @@ if(sessionStorage._mReloaded===BUILD);else{
     <span class="cpill" style="background:#dbeafe;color:#1e40af;border-color:rgba(59,130,246,.22)">Recurring</span>
     <button class="delbtn" onclick="event.stopPropagation();delRec(&#39;rec-Wipe%20surfaces&#39;)">✕</button>
   </div></div>
+      <div id="todSideCol">
       <div id="todProgressDonut" style="display:none">
         <svg width="56" height="56" viewBox="0 0 56 56" style="flex-shrink:0">
           <defs><linearGradient id="_donutGrad" x1="0%" y1="0%" x2="100%" y2="100%"><stop offset="0%" stop-color="#10b981"/><stop offset="100%" stop-color="#65d24f"/></linearGradient></defs>
@@ -183,6 +186,8 @@ if(sessionStorage._mReloaded===BUILD);else{
           <circle id="_donutArc" cx="28" cy="28" r="22" fill="none" stroke-width="5" stroke-linecap="round" stroke-dasharray="0 138.23" transform="rotate(-90 28 28)" style="stroke:url(#_donutGrad)"/>
           <text id="_donutFrac" x="28" y="32.5" text-anchor="middle" style="font-family:DM Sans,sans-serif"></text>
         </svg>
+      </div>
+        <a class="tod-rem" id="prQL" href="#principles" onclick="event.preventDefault();_prHideTip(1);showPage('principles')" onmouseenter="_prShowTip(this)" onmouseleave="_prHideTip()"><span class="ql-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></span><span>Reminders</span></a>
       </div>
       </div><!-- tod-list-row -->
       <div class="tod-bottom-row">
@@ -242,18 +247,6 @@ if(sessionStorage._mReloaded===BUILD);else{
     <div class="card">
       <div class="ch"><div class="ct">Shopping</div><button class="btn-plus" onclick="openGroceryModal()" title="HEB Grocery List" style="padding:0 4px;display:flex;align-items:center"><svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="var(--muted)" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="9" cy="21" r="1"/><circle cx="20" cy="21" r="1"/><path d="M1 1h4l2.68 13.39a2 2 0 0 0 2 1.61h9.72a2 2 0 0 0 2-1.61L23 6H6"/></svg></button><button class="btn-plus" onclick="openQA(&#39;shop&#39;,this)">+</button></div>
       <div id="shopOv" class="tlist" style="flex:1;padding:4px 0 0"></div>
-    </div>
-    <!-- Quick Links -->
-    <div class="card" style="display:flex;flex-direction:column">
-      <div class="ql-grid" style="flex:1;align-content:stretch;padding:8px;gap:6px">
-        <a class="ql-btn" href="#videos" onclick="event.preventDefault();showPage('videos')"><span class="ql-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><polygon points="23 7 16 12 23 17 23 7"/><rect x="1" y="5" width="15" height="14" rx="2" ry="2"/></svg></span><span class="ql-label">Videos</span></a>
-        <a class="ql-btn" href="#finance" onclick="event.preventDefault();showPage('finance')"><span class="ql-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg></span><span class="ql-label">Finance</span></a>
-        <a class="ql-btn" href="#pups" onclick="event.preventDefault();showPage('pups')"><span class="ql-icon"><img class="ql-pic" src="./sunny_headshot.png" style="width:20px;height:20px;border-radius:50%;object-fit:cover"><img class="ql-pic" src="./mochi_headshot.png" style="width:20px;height:20px;border-radius:50%;object-fit:cover;margin-left:-2px"><svg class="ql-icon-fallback" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" opacity=".55"><ellipse cx="8.6" cy="5.6" rx="1.9" ry="2.6"/><ellipse cx="15.4" cy="5.6" rx="1.9" ry="2.6"/><ellipse cx="3.7" cy="9.8" rx="1.6" ry="1.9"/><ellipse cx="20.3" cy="9.8" rx="1.6" ry="1.9"/><path d="M6.3,16.6 C6.3,13.8 8.7,12.3 12,12.3 C15.3,12.3 17.7,13.8 17.7,16.6 C17.7,20 14.5,22.2 12,22.2 C9.5,22.2 6.3,20 6.3,16.6 Z"/></svg></span><span class="ql-label">Pups</span></a>
-        <a class="ql-btn" href="#birthdays" onclick="event.preventDefault();showPage('birthdays')"><span class="ql-icon"><svg width="18" height="20" viewBox="2 4 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="10" width="18" height="4" rx="1"/><rect x="5" y="14" width="14" height="8" rx="1"/><line x1="12" y1="10" x2="12" y2="22"/><path d="M12 10c-2-3-5-3-5-1s3 1 5 1"/><path d="M12 10c2-3 5-3 5-1s-3 1-5 1"/></svg></span><span class="ql-label">Birthdays</span></a>
-        <a class="ql-btn" href="#ideas" onclick="event.preventDefault();showPage('ideas')"><span class="ql-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18h6"/><path d="M10 22h4"/><path d="M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"/></svg></span><span class="ql-label">Ideas</span></a>
-        <a class="ql-btn" href="#recipes" onclick="event.preventDefault();showPage('recipes')"><span class="ql-icon"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><path d="M3 2v7c0 1.1.9 2 2 2h4a2 2 0 0 0 2-2V2"/><path d="M7 2v20"/><path d="M21 15V2v0a5 5 0 0 0-5 5v6c0 1.1.9 2 2 2h3"/><path d="M18 22V15"/></svg></span><span class="ql-label">Recipes</span></a>
-        <a class="ql-btn" id="prQL" href="#principles" onclick="event.preventDefault();_prHideTip(1);showPage('principles')" onmouseenter="_prShowTip(this)" onmouseleave="_prHideTip()" style="grid-column:1/-1;flex-direction:row;gap:6px;padding:6px 4px"><span class="ql-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></span>Reminders</a>
-      </div>
     </div>
     </div><!-- row1-right-top -->
     <!-- Week Cal -->
@@ -1086,13 +1079,13 @@ if(sessionStorage._mReloaded===BUILD);else{
 </div>
 
 <script src="supabase.min.js?v=2110"></script>
-<script src="core.js?v=20261223u"></script>
-<script src="overview.js?v=20261223u"></script>
-<script src="features.js?v=20261223u"></script>
-<script src="principles.js?v=20261223u"></script>
+<script src="core.js?v=20261223v"></script>
+<script src="overview.js?v=20261223v"></script>
+<script src="features.js?v=20261223v"></script>
+<script src="principles.js?v=20261223v"></script>
 <script src="pup-skills.js?v=20260608b"></script>
 <script src="videos.js?v=20260922a"></script>
-<script src="notebook.js?v=20261223u"></script>
+<script src="notebook.js?v=20261223v"></script>
 
 <!-- iPad touch layer — OPT-IN ONLY. Loads nothing unless the URL has ?ipadtest=1.
      Normal laptop/iPad use is completely unaffected. Remove this block to fully disable. -->

@@ -343,7 +343,7 @@ body.dark .menu-open:hover{background:rgba(40,40,46,.95)}
 .ov-topbar-date{font-size:13px;font-weight:700;color:var(--text)}
 .ov-topbar-dot{width:2.5px;height:2.5px;border-radius:50%;background:var(--text);opacity:0.25;flex-shrink:0}
 .ov-topbar-time{display:inline-flex;align-items:center;justify-content:center;padding:3px 11px;border-radius:20px;font-size:12px;font-weight:600;background:rgba(120,110,180,.03);border:1px solid rgba(120,110,180,.06);color:var(--muted)}
-.overview-cols{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,2.6fr);gap:14px;margin:0 auto;max-width:1600px;width:100%;height:calc(100vh - 84px)}
+.overview-cols{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,2.6fr);gap:14px;margin:0 auto;max-width:1600px;width:100%;height:calc(100vh - 156px)}
 @media(max-width:1280px){.row1-right-top{grid-template-columns:1fr 1fr;height:auto}}
 @media(max-width:900px){.main{margin-left:0;padding:12px 0 24px 0}#page-overview{padding:0 12px}.overview-cols{grid-template-columns:1fr;height:auto}}
 .main.full{margin-left:0}
@@ -2544,3 +2544,20 @@ body.dark .pr-sub .pr-hl,body.dark .pr-notes .pr-hl{color:#1c1917}
 #prQL:hover{box-shadow:0 0 0 1px rgba(125,170,215,.5),0 0 22px rgba(125,170,215,.5)}
 /* tooltip heading: sentence case, neutral */
 .pr-tip-h{text-transform:none;letter-spacing:0;font-size:12px;font-weight:700;color:var(--muted)}
+
+/* ── Overview: floating dock (replaces Quick Links) + Reminders pill under the progress donut ── */
+.ov-dock{position:fixed;left:50%;bottom:14px;transform:translateX(-50%);z-index:80;display:flex;align-items:center;gap:8px;padding:9px 12px;border-radius:22px;background:rgba(255,255,255,.55);backdrop-filter:blur(22px) saturate(1.4);-webkit-backdrop-filter:blur(22px) saturate(1.4);border:1px solid rgba(255,255,255,.65);box-shadow:0 10px 30px rgba(0,0,0,.14),inset 0 1px 0 rgba(255,255,255,.7)}
+body.dark .ov-dock{background:rgba(40,40,52,.55);border-color:rgba(255,255,255,.1);box-shadow:0 10px 30px rgba(0,0,0,.45),inset 0 1px 0 rgba(255,255,255,.06)}
+.dk{position:relative;width:40px;height:40px;border-radius:11px;display:grid;place-items:center;background:linear-gradient(var(--g1),var(--g2));box-shadow:0 2px 6px rgba(0,0,0,.18);transition:transform .18s cubic-bezier(.3,.8,.3,1);cursor:pointer;text-decoration:none;color:#fff}
+.dk .ql-icon{opacity:1;color:#fff;font-size:18px;width:100%;height:100%;border-radius:inherit;overflow:hidden}
+.dk svg{width:20px;height:20px}.dk img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.dk:hover{transform:translateY(-8px) scale(1.2)}
+.dk:hover::after{content:attr(data-n);position:absolute;bottom:calc(100% + 12px);left:50%;transform:translateX(-50%) scale(.84);white-space:nowrap;background:rgba(30,30,38,.9);color:#fff;font-size:12px;font-weight:600;padding:4px 10px;border-radius:8px;pointer-events:none}
+.dk:focus-visible{outline:2px solid #fff;outline-offset:2px}
+@media(max-width:900px){#page-overview{padding-bottom:96px}.ov-dock{gap:6px;padding:8px 10px}.dk{width:36px;height:36px}}
+#todSideCol{display:flex;flex-direction:column;align-items:center;order:2;flex-shrink:0}
+.tod-tb-body.tb-list-only .tod-list-row #todSideCol{order:0;align-self:flex-start;align-items:flex-start}
+.tod-rem{display:inline-flex;align-items:center;gap:6px;margin:2px 10px 10px;padding:6px 14px 6px 10px;border-radius:999px;font-size:12px;font-weight:700;color:var(--text);text-decoration:none;cursor:pointer;background:rgba(125,170,215,.13);box-shadow:0 0 0 1px rgba(125,170,215,.35),0 0 14px rgba(125,170,215,.32);transition:box-shadow .2s,background .2s}
+.tod-rem:hover{background:rgba(125,170,215,.2);box-shadow:0 0 0 1px rgba(125,170,215,.5),0 0 20px rgba(125,170,215,.5)}
+.tod-rem .ql-icon{opacity:1;color:#5b8fc9}.tod-rem svg{width:14px;height:14px}
+.tod-tb-body.tb-list-only .tod-list-row #todSideCol .tod-rem{margin-left:14px}
