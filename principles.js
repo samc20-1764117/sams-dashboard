@@ -2,7 +2,10 @@
 // Table `principles` (migration 023): title, notes, rank (1..N), focus. Highlights are stored inline
 // as ==words== in title/notes and rendered red+bold. Focus principles show in the Overview hover.
 const _prEsc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
-const _prHl=s=>_prEsc(s).replace(/==([^=][\s\S]*?)==/g,'<span class="pr-hl">$1</span>');
+// Highlight markup: ==text== (default yellow) or ==c:text== with c = y p g b v o (pastel yellow/pink/green/blue/purple/orange)
+const PR_COLORS=[['y','Yellow','#fdf1a6'],['p','Pink','#fbc9dc'],['g','Green','#c5ecd0'],['b','Blue','#c4e0fb'],['v','Purple','#dccdf8'],['o','Orange','#fed7b0']];
+const _prHl=s=>_prEsc(s).replace(/==(?:([ypgbvo]):)?([^=][\s\S]*?)==/g,(m,c,t)=>`<span class="pr-hl pr-hl-${c||'y'}">${t}</span>`);
+let _prLastColor='y';try{_prLastColor=localStorage._prColor||'y';}catch(e){}
 function _prNotesHtml(notes){
   const lines=String(notes||'').split('\n');let out='',inUl=false;
   lines.forEach(l=>{
@@ -60,8 +63,8 @@ function openPrincipleModal(id){
   el.innerHTML=`<div class="pr-modal" role="dialog" aria-label="${p?'Edit':'New'} principle">
     <div class="pr-mh"><span>${p?'Edit principle':'New principle'}</span><button class="pr-x" onclick="closePrincipleModal()" title="Close (Esc)">✕</button></div>
     <label class="pr-lbl">Title</label>
-    <input id="prTitle" class="pr-in" type="text" autocomplete="off" placeholder="e.g. Recognize the ==opportunity within the challenge==." value="${_prEsc(p?p.title:'')}">
-    <div class="pr-tools"><button class="pr-hlbtn" onmousedown="event.preventDefault()" onclick="prHighlight()" title="Highlight selected words (⌘E / Ctrl+E)"><span class="pr-hl">A</span> Highlight</button><span class="pr-hint">Select words, then ⌘E — shown in red</span></div>
+    <input id="prTitle" class="pr-in" type="text" autocomplete="off" placeholder="e.g. Recognize the opportunity within the challenge." value="${_prEsc(p?p.title:'')}">
+    <div class="pr-tools"><span class="pr-hint">Highlight:</span>${PR_COLORS.map(c=>`<button class="pr-sw" style="background:${c[2]}" onmousedown="event.preventDefault()" onclick="prHighlight('${c[0]}')" title="${c[1]}"></button>`).join('')}<button class="pr-sw pr-sw-x" onmousedown="event.preventDefault()" onclick="prHighlight(null)" title="Remove highlight">✕</button><span class="pr-hint">select words first · ⌘E = last color</span></div>
     <label class="pr-lbl">Notes <span class="pr-hint">one bullet per line, start with “- ”</span></label>
     <textarea id="prNotes" class="pr-in pr-ta" rows="7" placeholder="- Sometimes the very thing you are resisting is the opportunity you were asking for.">${_prEsc(p?p.notes||'':'')}</textarea>
     <div class="pr-row">
@@ -84,12 +87,19 @@ function openPrincipleModal(id){
   _prLastField=document.getElementById('prTitle');_prLastField.focus();
 }
 function closePrincipleModal(){const m=document.getElementById('prModal');if(m)m.remove();_prDelArm=null;}
-function prHighlight(){
+function prHighlight(color){
   const a=document.activeElement,f=(a&&(a.id==='prTitle'||a.id==='prNotes'))?a:_prLastField;if(!f)return;
-  f.focus();const s=f.selectionStart,e=f.selectionEnd,v=f.value;if(s===e)return;
-  if(v.slice(s-2,s)==='=='&&v.slice(e,e+2)==='=='){f.value=v.slice(0,s-2)+v.slice(s,e)+v.slice(e+2);f.setSelectionRange(s-2,e-2);}
-  else if(/^==[\s\S]*==$/.test(v.slice(s,e))){const t=v.slice(s+2,e-2);f.value=v.slice(0,s)+t+v.slice(e);f.setSelectionRange(s,s+t.length);}
-  else{f.value=v.slice(0,s)+'=='+v.slice(s,e)+'=='+v.slice(e);f.setSelectionRange(s+2,e+2);}
+  f.focus();let s=f.selectionStart,e=f.selectionEnd,v=f.value;if(s===e)return;
+  const toggle=color===undefined;if(toggle)color=_prLastColor;
+  let cur=null,from=s,to=e,inner=v.slice(s,e);
+  const sel=v.slice(s,e).match(/^==(?:([ypgbvo]):)?([^=][\s\S]*?)==$/);
+  if(sel){cur=sel[1]||'y';inner=sel[2];}
+  else{const pre=v.slice(0,s).match(/==(?:([ypgbvo]):)?$/);if(pre&&v.slice(e,e+2)==='=='){cur=pre[1]||'y';from=s-pre[0].length;to=e+2;}}
+  let out;
+  if(color===null||(cur&&toggle&&cur===color))out=inner;                 // clear (or ⌘E on same color = toggle off)
+  else{out=`==${color}:${inner}==`;if(color!==undefined&&!toggle||toggle){_prLastColor=color;try{localStorage._prColor=color;}catch(x){}}}
+  f.value=v.slice(0,from)+out+v.slice(to);
+  const ns=from+(out===inner?0:out.indexOf(inner));f.setSelectionRange(ns,ns+inner.length);
 }
 function savePrinciple(id){
   const title=document.getElementById('prTitle').value.trim(),notes=document.getElementById('prNotes').value.replace(/\s+$/,'');

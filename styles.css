@@ -2335,8 +2335,8 @@ body.theme-modern.dark .cat-sel-trigger span:last-child{background-image:url("da
 body.dark #salTip{background:#24242f;color:#f2f2f7;border-color:rgba(255,255,255,.14);box-shadow:0 8px 24px rgba(0,0,0,.5)}
 
 /* ── Principles page ── */
-.pr-hl{color:#e11d1d;font-weight:700}
-body.dark .pr-hl{color:#ff6b6b}
+.pr-hl{color:#1c1917;font-weight:600;padding:0 3px;border-radius:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone;background:#fdf1a6}
+.pr-hl-y{background:#fdf1a6}.pr-hl-p{background:#fbc9dc}.pr-hl-g{background:#c5ecd0}.pr-hl-b{background:#c4e0fb}.pr-hl-v{background:#dccdf8}.pr-hl-o{background:#fed7b0}
 .pr-card{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;margin-top:10px;border-radius:14px;border:1px solid var(--border,rgba(0,0,0,.08));background:rgba(255,255,255,.5);transition:box-shadow .15s,border-color .15s,transform .15s;cursor:default}
 body.dark .pr-card{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.08)}
 .pr-card:hover{box-shadow:0 4px 14px rgba(0,0,0,.08)}
@@ -2366,6 +2366,8 @@ body.dark .pr-modal{background:#22222d;color:#f2f2f7;border-color:rgba(255,255,2
 .pr-in.pr-bad{border-color:#ef4444;box-shadow:0 0 0 3px rgba(239,68,68,.2)}
 .pr-ta{resize:vertical;line-height:1.5;min-height:110px}
 .pr-tools{display:flex;align-items:center;gap:8px;margin-top:6px}
+.pr-sw{width:18px;height:18px;border-radius:50%;border:1px solid rgba(0,0,0,.12);cursor:pointer;padding:0;font-size:9px;line-height:1;color:var(--muted);transition:transform .12s,box-shadow .12s}.pr-sw:hover{transform:scale(1.18);box-shadow:0 1px 5px rgba(0,0,0,.25)}.pr-sw-x{background:transparent}
+body.dark .pr-sw{border-color:rgba(255,255,255,.2)}
 .pr-hlbtn{border:1px solid var(--border,rgba(0,0,0,.14));background:transparent;color:inherit;border-radius:7px;font:inherit;font-size:11px;font-weight:600;padding:3px 9px;cursor:pointer;display:inline-flex;gap:5px;align-items:center}
 .pr-hlbtn:hover{background:rgba(120,120,140,.12)}
 .pr-row{display:flex;align-items:center;gap:10px;margin-top:14px;flex-wrap:wrap}
