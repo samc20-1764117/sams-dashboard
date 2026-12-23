@@ -2497,3 +2497,18 @@ body.dark .pr-hl-y{background:rgba(253,230,100,.85)}body.dark .pr-hl-p{backgroun
 .pr-card.pr-dragging{opacity:1;background:color-mix(in srgb,var(--accent) 7%,transparent)!important;border:1.5px dashed color-mix(in srgb,var(--accent) 55%,transparent)!important;box-shadow:none!important}
 .pr-card.pr-dragging>*{opacity:.0}
 .pr-sorting .pr-card:not(.pr-dragging):hover{transform:none;box-shadow:0 1px 2px rgba(0,0,0,.04)}
+
+/* ── card polish 2: discreet starred, rank bottom-right, selection ring, aligned header ── */
+.pr-card.pr-focus{border-color:rgba(245,165,36,.26);box-shadow:0 1px 2px rgba(0,0,0,.04);background:rgba(245,165,36,.055)}
+body.dark .pr-card.pr-focus{border-color:rgba(245,165,36,.28);background:rgba(245,165,36,.07)}
+.pr-card{padding-bottom:26px}
+.pr-idx{position:absolute;right:14px;bottom:8px;font-size:11px;font-weight:600;color:var(--muted);opacity:.45;pointer-events:none;font-variant-numeric:tabular-nums}
+.pr-card.pr-sel{box-shadow:0 0 0 2px color-mix(in srgb,var(--accent) 65%,transparent)!important;border-color:transparent}
+.pr-star{font-size:15px}.pr-star.on{font-size:16px}
+#page-principles .ch{min-height:56px;padding:8px 18px;gap:10px}
+#page-principles .ch .ct{font-size:15px;font-weight:700;color:var(--text);letter-spacing:-.2px}
+#page-principles .pr-seg{padding:3px}
+#page-principles .pr-seg button{font-size:12px;min-height:26px;padding:0 13px}
+#page-principles .pr-seg button svg{width:13px;height:13px}
+#prFocusBtn{min-height:34px;font-size:12px;padding:0 15px}
+#page-principles .ch .btn-plus{width:34px;height:34px;font-size:20px;font-weight:400}

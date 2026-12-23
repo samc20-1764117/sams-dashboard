@@ -16,7 +16,7 @@ function _prNotesHtml(notes){
   return out+(inUl?'</ul>':'');
 }
 const _prSorted=()=>[...(st.principles||[])].sort((a,b)=>(a.rank||9999)-(b.rank||9999)||String(a.created_at).localeCompare(String(b.created_at)));
-let _prFocusOnly=false,_prDragId=null,_prLastField=null,_prDelArm=null,_prView='cards';
+let _prSel=new Set(),_prAnchor=null,_prFocusOnly=false,_prDragId=null,_prLastField=null,_prDelArm=null,_prView='cards';
 try{_prFocusOnly=localStorage._prFocusOnly==='1';_prView=localStorage._prView==='list'?'list':'cards';}catch(e){}
 // Instant paint on refresh: last-known principles are cached locally (like the theme) and replaced as soon as Supabase answers.
 try{if(!(st.principles||[]).length){const c=JSON.parse(localStorage._prCache||'[]');if(c.length)st.principles=c;}}catch(e){}
@@ -25,7 +25,9 @@ function setPrView(v){_prView=v==='list'?'list':'cards';try{localStorage._prView
 
 function renderPrinciplesPage(){
   const box=document.getElementById('principlesPageContent');if(!box)return;
+  if(!box._prBg){box._prBg=1;box.addEventListener('click',_prBg);box.addEventListener('dblclick',_prBg);}
   _prCacheWrite();
+  const ids0=new Set((st.principles||[]).map(p=>String(p.id)));[..._prSel].forEach(i=>{if(!ids0.has(i))_prSel.delete(i);});
   const all=_prSorted(),list=_prFocusOnly?all.filter(p=>p.focus):all,cards=_prView==='cards';
   const cnt=document.getElementById('prCount');if(cnt)cnt.textContent=all.length+(all.length===1?' principle':' principles');
   const fb=document.getElementById('prFocusBtn');if(fb){fb.classList.toggle('on',_prFocusOnly);fb.setAttribute('aria-pressed',String(_prFocusOnly));}
@@ -36,12 +38,23 @@ function renderPrinciplesPage(){
   const drag=!_prFocusOnly,eid=p=>_prEsc(p.id);
   const html=list.map(p=>{
     const n=all.indexOf(p)+1,sub=p.subtitle?`<div class="pr-sub">${_prHl(p.subtitle)}</div>`:'';
-    return `<div class="pr-card${p.focus?' pr-focus':''}" data-id="${eid(p)}" ${drag?'draggable="true"':''} ondragstart="_prDragStart(event,'${eid(p)}')" ondragover="_prDragOver(event,'${eid(p)}')" ondrop="_prDrop(event)" ondragend="_prDragEnd()" ondblclick="openPrincipleModal('${eid(p)}')">
-      <div class="pr-body"><div class="pr-title"><span class="pr-num">${n}.</span> ${_prHl(p.title)}</div>${sub}${!cards&&p.notes?`<div class="pr-notes">${_prNotesHtml(p.notes)}</div>`:''}</div>
-      <div class="pr-acts"><button class="pr-star${p.focus?' on':''}" title="${p.focus?'Remove from focus':'Focus on this'}" onclick="event.stopPropagation();togglePrincipleFocus('${eid(p)}')">${p.focus?'★':'☆'}</button></div>
+    return `<div class="pr-card${p.focus?' pr-focus':''}${_prSel.has(String(p.id))?' pr-sel':''}" data-id="${eid(p)}" onclick="_prClick(event,'${eid(p)}')" ${drag?'draggable="true"':''} ondragstart="_prDragStart(event,'${eid(p)}')" ondragover="_prDragOver(event,'${eid(p)}')" ondrop="_prDrop(event)" ondragend="_prDragEnd()" ondblclick="openPrincipleModal('${eid(p)}')">
+      <div class="pr-body"><div class="pr-title">${_prHl(p.title)}</div>${sub}${!cards&&p.notes?`<div class="pr-notes">${_prNotesHtml(p.notes)}</div>`:''}</div>
+      <span class="pr-idx" title="Rank ${n}">${n}</span><div class="pr-acts"><button class="pr-star${p.focus?' on':''}" title="${p.focus?'Remove from focus':'Focus on this'}" onclick="event.stopPropagation();togglePrincipleFocus('${eid(p)}')">${p.focus?'★':'☆'}</button></div>
     </div>`;}).join('');
   box.innerHTML=cards?`<div class="pr-grid" id="prWrap" ondragover="if(_prDragId!=null)event.preventDefault()" ondrop="_prDrop(event)">${html}</div>`:`<div class="pr-listwrap" id="prWrap" ondragover="if(_prDragId!=null)event.preventDefault()" ondrop="_prDrop(event)">${html}</div>`;
 }
+function _prVisibleIds(){return [...document.querySelectorAll('#prWrap .pr-card')].map(c=>c.dataset.id);}
+function _prPaintSel(){document.querySelectorAll('#prWrap .pr-card').forEach(c=>c.classList.toggle('pr-sel',_prSel.has(c.dataset.id)));}
+function _prClick(e,id){
+  if(e.target.closest('button'))return;e.stopPropagation();
+  const vis=_prVisibleIds();
+  if(e.shiftKey&&_prAnchor!=null&&vis.includes(_prAnchor)){const a=vis.indexOf(_prAnchor),b=vis.indexOf(id);if(!(e.metaKey||e.ctrlKey))_prSel.clear();vis.slice(Math.min(a,b),Math.max(a,b)+1).forEach(i=>_prSel.add(i));}
+  else if(e.metaKey||e.ctrlKey){_prSel.has(id)?_prSel.delete(id):_prSel.add(id);_prAnchor=id;}
+  else{_prSel.clear();_prSel.add(id);_prAnchor=id;}
+  _prPaintSel();
+}
+function _prBg(e){if(e.target.closest('.pr-card'))return;if(e.type==='dblclick')openPrincipleModal();else if(_prSel.size){_prSel.clear();_prPaintSel();}}
 function togglePrFocusOnly(){_prFocusOnly=!_prFocusOnly;try{localStorage._prFocusOnly=_prFocusOnly?'1':'';}catch(e){}renderPrinciplesPage();}
 
 // ── persistence helpers ──
@@ -217,9 +230,51 @@ function _prShowTip(btn){
 function _prHideTip(){const t=document.getElementById('prTip');if(t)t.style.display='none';}
 
 // N on the Principles page = new principle (only when not typing)
+function _prDeleteSel(){
+  const all=_prSorted(),gone=all.filter(p=>_prSel.has(String(p.id)));if(!gone.length)return;
+  const snap=gone.map(p=>({...p,_r:p.rank}));
+  const list=all.filter(p=>!_prSel.has(String(p.id)));_prSel.clear();st.principles=list;const ch=_prRenumber(list);renderPrinciplesPage();
+  gone.forEach(p=>{if(!String(p.id).startsWith('l-'))sbReqSilent('DELETE','principles',null,`?id=eq.${p.id}`);});ch.forEach(x=>_prPatch(x,{rank:x.rank}));
+  pushUndo(async()=>{
+    const cur=_prSorted();snap.sort((a,b)=>a._r-b._r).forEach(r=>{const{_r,...row}=r;cur.splice(Math.min(_r-1,cur.length),0,row);});
+    st.principles=cur;_prRenumber(cur);renderPrinciplesPage();
+    for(const r of snap){if(String(r.id).startsWith('l-'))continue;const row=st.principles.find(x=>x.id===r.id);if(!row)continue;
+      const sv=await sbReq('POST','principles',{title:row.title,subtitle:row.subtitle||undefined,notes:row.notes,focus:!!row.focus,rank:row.rank});if(sv&&sv[0])row.id=sv[0].id;}
+    st.principles.forEach(x=>_prPatch(x,{rank:x.rank}));renderPrinciplesPage();
+  },gone.length>1?`Deleted ${gone.length} principles`:'Deleted principle');
+}
+function _prCols(){const c=[...document.querySelectorAll('#prWrap .pr-card')];if(!c.length||_prView!=='cards')return 1;const t=c[0].offsetTop;return Math.max(1,c.filter(x=>x.offsetTop===t).length);}
+function _prArrow(e,dir){ // dir: -1/+1 along reading order, ±cols for up/down in grid
+  const vis=_prVisibleIds();if(!vis.length)return;
+  if(e.metaKey||e.ctrlKey){ // ⌘+Arrow reorders the selected block (not while filtered)
+    if(_prFocusOnly||!_prSel.size)return;const all=_prSorted(),n=Math.abs(dir),d=Math.sign(dir);
+    for(let k=0;k<n;k++){const idx=all.map((p,i)=>_prSel.has(String(p.id))?i:-1).filter(i=>i>=0);
+      if(d<0){if(idx[0]===0)break;idx.forEach(i=>{if(!_prSel.has(String(all[i-1].id))){[all[i-1],all[i]]=[all[i],all[i-1]];}});}
+      else{if(idx[idx.length-1]===all.length-1)break;idx.reverse().forEach(i=>{if(!_prSel.has(String(all[i+1].id))){[all[i+1],all[i]]=[all[i],all[i+1]];}});}}
+    st.principles=all;const ch=_prRenumber(all);if(ch.length){renderPrinciplesPage();ch.forEach(x=>_prPatch(x,{rank:x.rank}));document.querySelector('.pr-sel')?.scrollIntoView({block:'nearest',behavior:'smooth'});}
+    return;}
+  const cur=_prAnchor!=null&&vis.includes(_prAnchor)?vis.indexOf(_prAnchor):(dir>0?-1:vis.length);
+  const nx=Math.max(0,Math.min(vis.length-1,cur+dir)),id=vis[nx];
+  if(!e.shiftKey)_prSel.clear();
+  if(e.shiftKey){const a=vis.indexOf(_prAnchor<0?id:_prAnchor);const lo=Math.min(a<0?nx:a,nx),hi=Math.max(a<0?nx:a,nx);_prSel.clear();vis.slice(lo,hi+1).forEach(i=>_prSel.add(i));}
+  else{_prSel.add(id);_prAnchor=id;}
+  _prPaintSel();document.querySelector(`#prWrap .pr-card[data-id="${CSS.escape(id)}"]`)?.scrollIntoView({block:'nearest',behavior:'smooth'});
+}
 document.addEventListener('keydown',e=>{
-  if(e.key!=='n'||e.metaKey||e.ctrlKey||e.altKey)return;
   const pg=document.getElementById('page-principles');if(!pg||!pg.classList.contains('active')||document.getElementById('prModal'))return;
   if(e.target.closest&&e.target.closest('input,textarea,select,[contenteditable="true"]'))return;
-  e.preventDefault();e.stopPropagation();openPrincipleModal();
+  const mod=e.metaKey||e.ctrlKey,k=e.key;
+  if(k==='Enter'&&e.target.closest&&e.target.closest('button'))return;
+  const eat=()=>{e.preventDefault();e.stopPropagation();};
+  if((k==='n'||k==='N')&&!e.altKey){eat();openPrincipleModal();return;}          // N or ⌘N → new
+  if(mod&&(k==='a'||k==='A')){eat();_prVisibleIds().forEach(i=>_prSel.add(i));_prPaintSel();return;}
+  if(mod&&!/^Arrow/.test(k))return;
+  if(k==='Escape'){if(_prSel.size){eat();_prSel.clear();_prPaintSel();}return;}
+  if(k==='Delete'||k==='Backspace'){if(_prSel.size){eat();_prDeleteSel();}return;}
+  if((k==='e'||k==='E'||k==='Enter')&&_prSel.size){eat();openPrincipleModal([..._prSel][0]);return;}
+  if((k==='f'||k==='F')&&_prSel.size){eat();const ps=(st.principles||[]).filter(p=>_prSel.has(String(p.id))),v=!ps.every(p=>p.focus);ps.forEach(p=>{p.focus=v;p.updated_at=new Date().toISOString();_prPatch(p,{focus:v});});renderPrinciplesPage();return;}
+  const c=_prCols();
+  if(k==='ArrowLeft'||k==='ArrowUp'||k==='ArrowRight'||k==='ArrowDown'){eat();const horiz=k==='ArrowLeft'||k==='ArrowRight';
+    const dir=(k==='ArrowLeft'||k==='ArrowUp'?-1:1)*(horiz?1:(_prView==='cards'?c:1));
+    if(!horiz||_prView==='cards'||true)_prArrow(e,dir);}
 },true);
