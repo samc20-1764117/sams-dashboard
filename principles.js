@@ -173,14 +173,23 @@ function openPrincipleModal(id){
       if(/^•\s/.test(L.before))document.execCommand('insertText',false,'• ');
     }
   });
+  // Same modal-key rules as tModal/cinemaModal (rules/tasks-ui.md): overlay owns keys & stops propagation; Esc closes;
+  // Enter saves everywhere except Notes (newline) and buttons (activate); ⌘/Ctrl+Enter saves everywhere;
+  // Enter/⌘Enter with an EMPTY title just cancels; "n" outside a field closes (same key toggles).
   el.addEventListener('keydown',e=>{
-    if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closePrincipleModal();}
-    else if(e.key==='Enter'&&(e.metaKey||e.ctrlKey||(!e.shiftKey&&e.target.id!=='prNotes'&&e.target.tagName!=='BUTTON'))){e.preventDefault();e.stopPropagation();savePrinciple(p?p.id:null);}   // Enter saves everywhere except Notes (newline) and buttons (activate); ⌘Enter saves everywhere
+    e.stopPropagation();
+    const inField=e.target.closest&&e.target.closest('input,textarea,select,[contenteditable="true"]');
+    if(e.key==='Escape'){e.preventDefault();closePrincipleModal();}
+    else if(e.key==='Enter'&&(e.metaKey||e.ctrlKey||(!e.shiftKey&&e.target.id!=='prNotes'&&e.target.tagName!=='BUTTON'))){
+      e.preventDefault();
+      if(!_prFromEditor(document.getElementById('prTitle')).trim())closePrincipleModal();else savePrinciple(p?p.id:null);
+    }
+    else if((e.key==='n'||e.key==='N')&&!inField&&!e.metaKey&&!e.ctrlKey&&!e.altKey){e.preventDefault();closePrincipleModal();}
   });
   _prLastField=T;T.focus();
   const r=document.createRange();r.selectNodeContents(T);r.collapse(false);const sl=getSelection();sl.removeAllRanges();sl.addRange(r);
 }
-function closePrincipleModal(){const m=document.getElementById('prModal');if(m)m.remove();_prDelArm=null;}
+function closePrincipleModal(){const m=document.getElementById('prModal');if(m)m.remove();_prDelArm=null;if(document.activeElement&&document.activeElement!==document.body)document.activeElement.blur();}
 // Select text in the title/notes, then click a color (or ✕ to clear).
 function prHighlight(code){
   const a=document.activeElement,f=(a&&(a.id==='prTitle'||a.id==='prSub'||a.id==='prNotes'))?a:_prLastField;if(!f)return;

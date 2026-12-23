@@ -2512,3 +2512,5 @@ body.dark .pr-card.pr-focus{border-color:rgba(245,165,36,.28);background:rgba(24
 #page-principles .pr-seg button svg{width:13px;height:13px}
 #prFocusBtn{min-height:34px;font-size:12px;padding:0 15px}
 #page-principles .ch .btn-plus{width:34px;height:34px;font-size:20px;font-weight:400}
+
+.pr-modal,.pr-modal:focus{outline:none}
