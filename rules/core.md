@@ -116,7 +116,7 @@ Supabase Auth (email+password), RLS on all tables. `init()`→`checkAuth()`→`d
 - `Cmd/Ctrl+Z`: undo (page-aware: pups/recipes/birthdays use their own stacks).
 - `o`: `showPage('overview')` — only when no input/textarea/select focused and no modal open.
 - `v`: opens video overlay popup (navigates to overview first if needed). Press again to close. `vv` (double-press) opens videos page (toggles back to overview if already on videos page).
-- `p`: pups page. Press again to return to overview.
+- `p`: pups page (fires after a 350ms wait, same as `v`). Press again to return to overview. `pp` (double-press within 350ms): principles page (toggle back to overview if already there). Single-`p` is delayed 350ms so `pp` can be detected, exactly like `v`/`vv`.
 - `f`: finance page. Press again to return to overview.
 - `h`: habits page. Press again to return to overview. (Holidays has no dedicated shortcut — reachable via the Tasks nav group.)
 - `b`: birthdays page. Press again to return to overview.

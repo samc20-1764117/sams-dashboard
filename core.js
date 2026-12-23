@@ -1333,7 +1333,7 @@ async function doRedo(){
   undoStack.push({fn:()=>{_stateRestore(beforeRedo);_syncRedoDiff(snap,beforeRedo);},msg,snapBeforeUndo:beforeRedo});
   _showRedoToast(msg||'Action');
 }
-let _lastVPress=0,_vNavTimer=null,_lastGPress=0,_gNavTimer=null;
+let _lastPPress=0,_pNavTimer=null,_lastVPress=0,_vNavTimer=null,_lastGPress=0,_gNavTimer=null;
 document.addEventListener('keydown',e=>{
   if((e.metaKey||e.ctrlKey)&&e.key==='a'){const _ael=document.activeElement;const _isInput=_ael&&(_ael.tagName==='INPUT'||_ael.tagName==='TEXTAREA');if(!_isInput)e.preventDefault();return;}
   if((e.metaKey||e.ctrlKey)&&e.key==='z'){
@@ -1478,7 +1478,16 @@ document.addEventListener('keydown',e=>{
     }
   }
   if(e.key==='p'&&!e.metaKey&&!e.ctrlKey&&!document.querySelector('input:focus,textarea:focus,select:focus,[contenteditable="true"]:focus')&&!document.querySelector('.overlay.open')){
-    e.preventDefault();if(activePg==='pups')showPage('overview');else showPage('pups');
+    e.preventDefault();
+    // p = pups (toggle); pp (double-press within 350ms) = principles (toggle) — same pattern as v / vv
+    const now=Date.now();
+    if(_lastPPress&&now-_lastPPress<350){
+      _lastPPress=0;if(_pNavTimer){clearTimeout(_pNavTimer);_pNavTimer=null;}
+      if(activePg==='principles')showPage('overview');else showPage('principles');
+    } else {
+      _lastPPress=now;
+      _pNavTimer=setTimeout(()=>{_pNavTimer=null;if(activePg==='pups')showPage('overview');else showPage('pups');},350);
+    }
   }
   if(e.key==='f'&&!e.metaKey&&!e.ctrlKey&&!document.querySelector('input:focus,textarea:focus,select:focus,[contenteditable="true"]:focus')&&!document.querySelector('.overlay.open')){
     e.preventDefault();if(activePg==='finance')showPage('overview');else showPage('finance');
@@ -1591,6 +1600,7 @@ function _showHelpOverlay(){
     ['V','Video popup (toggle)'],
     ['VV','Go to Videos page'],
     ['P','Go to Pups'],
+    ['PP','Go to Principles (double-press)'],
     ['F','Go to Finance'],
     ['H','Go to Holidays'],
     ['B','Go to Birthdays'],

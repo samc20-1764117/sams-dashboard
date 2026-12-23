@@ -227,16 +227,35 @@ function deletePrinciple(id){
 }
 
 // ── Overview hover: the principles flagged "focus" ──
+let _prTipT=null;
+function _prTipEl(id,cls){let t=document.getElementById(id);if(!t){t=document.createElement('div');t.id=id;t.className='pr-tip'+(cls?' '+cls:'');t.onmouseenter=()=>{clearTimeout(_prTipT);};t.onmouseleave=()=>_prHideTip();document.body.appendChild(t);}return t;}
+// Overview quick link: hover shows focus principles (title + subtitle only); hover one to see its notes in a side panel.
 function _prShowTip(btn){
-  let t=document.getElementById('prTip');if(!t){t=document.createElement('div');t.id='prTip';t.className='pr-tip';document.body.appendChild(t);}
-  const f=_prSorted().filter(p=>p.focus),all=_prSorted();
-  t.innerHTML=`<div class="pr-tip-h">Focusing on</div>`+(f.length?f.map(p=>`<div class="pr-tip-i"><div class="pr-title"><span class="pr-num">${all.indexOf(p)+1}.</span> ${_prHl(p.title)}</div>${p.subtitle?`<div class="pr-sub">${_prHl(p.subtitle)}</div>`:''}${p.notes?`<div class="pr-notes">${_prNotesHtml(p.notes)}</div>`:''}</div>`).join(''):'<div class="pr-tip-e">Nothing starred yet — open Principles and click ☆.</div>');
+  clearTimeout(_prTipT);
+  const t=_prTipEl('prTip'),f=_prSorted().filter(p=>p.focus);
+  t.innerHTML=`<div class="pr-tip-h">Focusing on</div>`+(f.length?f.map(p=>`<div class="pr-tip-i${p.notes?' has-n':''}" data-id="${_prEsc(p.id)}" onmouseenter="_prNoteShow(this)"><div class="pr-title">${_prHl(p.title)}</div>${p.subtitle?`<div class="pr-sub">${_prHl(p.subtitle)}</div>`:''}</div>`).join(''):'<div class="pr-tip-e">Nothing starred yet — open Principles and click ☆.</div>');
   t.style.display='block';
   const r=btn.getBoundingClientRect(),w=t.offsetWidth,h=t.offsetHeight;
   t.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.left+r.width/2-w/2))+'px';
-  t.style.top=(r.top-h-8<8?Math.min(window.innerHeight-h-8,r.bottom+8):r.top-h-8)+'px';
+  t.style.top=(r.bottom+8+h>window.innerHeight-8?Math.max(8,r.top-h-8):r.bottom+8)+'px';
+  const n=document.getElementById('prTipN');if(n)n.style.display='none';
 }
-function _prHideTip(){const t=document.getElementById('prTip');if(t)t.style.display='none';}
+function _prNoteShow(row){
+  const p=(st.principles||[]).find(x=>String(x.id)===row.dataset.id),n=_prTipEl('prTipN','pr-tip-notes');
+  document.querySelectorAll('#prTip .pr-tip-i').forEach(x=>x.classList.toggle('on',x===row));
+  if(!p||!p.notes){n.style.display='none';return;}
+  n.innerHTML=`<div class="pr-title">${_prHl(p.title)}</div><div class="pr-notes">${_prNotesHtml(p.notes)}</div>`;
+  n.style.display='block';
+  const t=document.getElementById('prTip').getBoundingClientRect(),rr=row.getBoundingClientRect(),w=n.offsetWidth,h=n.offsetHeight;
+  const right=t.right+8+w<=window.innerWidth-8;
+  n.style.left=(right?t.right+8:Math.max(8,t.left-8-w))+'px';
+  n.style.top=Math.max(8,Math.min(window.innerHeight-h-8,rr.top-8))+'px';
+}
+function _prHideTip(now){
+  clearTimeout(_prTipT);
+  const hide=()=>['prTip','prTipN'].forEach(i=>{const e=document.getElementById(i);if(e)e.style.display='none';});
+  if(now)hide();else _prTipT=setTimeout(hide,180);
+}
 
 // N on the Principles page = new principle (only when not typing)
 function _prDeleteSel(){
