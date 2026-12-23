@@ -2514,3 +2514,8 @@ body.dark .pr-card.pr-focus{border-color:rgba(245,165,36,.28);background:rgba(24
 #page-principles .ch .btn-plus{width:34px;height:34px;font-size:20px;font-weight:400}
 
 .pr-modal,.pr-modal:focus{outline:none}
+
+/* Principles: no outer container — header + cards float directly on the page background */
+#page-principles>.card,body.dark #page-principles>.card{background:none!important;border:none!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;overflow:visible!important}
+#page-principles>.card>.ch{border-bottom:none;background:none;padding:6px 8px 10px}
+#page-principles #principlesPageContent{padding:8px!important;overflow-y:auto}
