@@ -53,3 +53,4 @@ Researched 2026-12-23; only claims actually seen in the cited pages. Re-check th
 
 ### Applied so far
 - Overview (`#page-overview` scoped, 2026-12-23): card titles 11px, pills 10px, progress stats 10px; row radius 10 (concentric to card r16 − 6px inset); invisible 5px hit halo on `.btn-xs`/`.btn-plus`.
+- Principles page + edit modal (2026-12-23): all text ≥11px, 12px card rhythm, 16/20px card padding, ≥30px hit targets (✕ ★ ✎), swatch halo, divider between subtitle and notes in list view, modal = header/body/footer structure.

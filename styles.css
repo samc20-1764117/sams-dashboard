@@ -2446,3 +2446,20 @@ body.dark .pr-row{border-top-color:rgba(255,255,255,.08)}
 /* 3 Larger hit targets without changing the look: invisible 5px halo on small buttons (HIG: generous hit regions) */
 #page-overview .btn-xs,#page-overview .btn-plus{position:relative}
 #page-overview .btn-xs::after,#page-overview .btn-plus::after{content:'';position:absolute;inset:-5px}
+
+/* ── Principles × Apple HIG pass (2026-12-23) — rules/ui-best-practices.md ── */
+/* type floor 11px for all UI text */
+.pr-seg button,.pr-tip-h,.pr-hint,.pr-lbl,.pr-flag,.pr-rank,.pr-del{font-size:11px}
+.pr-seg button{font-size:11px;padding:5px 12px}
+.pr-btn,.pr-del,.pr-flag,.pr-rank{font-size:12px}
+/* consistent 12px rhythm between cards, same inner padding in list + grid */
+.pr-card{margin-top:12px;padding:16px 20px}
+.pr-grid{gap:12px;padding-top:12px}.pr-grid .pr-card{margin-top:0;padding:16px 18px}
+/* hit targets ≥28px, invisible halo on swatches */
+.pr-star,.pr-edit{min-width:30px;height:30px;display:inline-flex;align-items:center;justify-content:center;padding:0;border-radius:9px}
+.pr-sw{position:relative}.pr-sw::after{content:'';position:absolute;inset:-4px;border-radius:50%}
+.pr-x{width:30px;height:30px}
+/* hierarchy: title > subtitle (secondary) > notes */
+.pr-sub{margin-top:5px;line-height:1.45}.pr-card .pr-notes{margin-top:10px;padding-top:10px;border-top:1px solid rgba(120,113,145,.14)}
+/* concentric: footer buttons sit 12px inside a 16px-radius sheet → keep 9–10px radius */
+.pr-btn,.pr-flag{min-height:32px}
