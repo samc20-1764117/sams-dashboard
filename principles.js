@@ -27,7 +27,7 @@ function renderPrinciplesPage(){
   _prCacheWrite();
   const all=_prSorted(),list=_prFocusOnly?all.filter(p=>p.focus):all,cards=_prView==='cards';
   const cnt=document.getElementById('prCount');if(cnt)cnt.textContent=all.length+(all.length===1?' principle':' principles');
-  const fb=document.getElementById('prFocusBtn');if(fb)fb.setAttribute('aria-checked',String(_prFocusOnly));
+  const fb=document.getElementById('prFocusBtn');if(fb){fb.classList.toggle('on',_prFocusOnly);fb.setAttribute('aria-pressed',String(_prFocusOnly));}
   const vc=document.getElementById('prViewCards'),vl=document.getElementById('prViewList');
   if(vc){vc.classList.toggle('on',cards);vc.setAttribute('aria-pressed',String(cards));}if(vl){vl.classList.toggle('on',!cards);vl.setAttribute('aria-pressed',String(!cards));}
   if(!all.length){box.innerHTML='<div class="pr-empty">No principles yet — click <b>+</b> to add the first one.</div>';return;}
@@ -101,22 +101,22 @@ function openPrincipleModal(id){
   const n=(st.principles||[]).length;
   const el=document.createElement('div');el.id='prModal';el.className='pr-overlay';
   el.innerHTML=`<div class="pr-modal" role="dialog" aria-label="${p?'Edit':'New'} principle">
-    <div class="pr-mh"><span>${p?'Edit principle':'New principle'}</span><button class="pr-x" onclick="closePrincipleModal()" title="Close (Esc)">✕</button></div>
+    <div class="pr-mh"><span>${p?'Edit principle':'New principle'}</span><button class="pr-x" tabindex="-1" onclick="closePrincipleModal()" title="Close (Esc)">✕</button></div>
     <div class="pr-mb">
       <div class="pr-fld"><div class="pr-lblrow"><label class="pr-lbl">Title</label>
-        <div class="pr-swatches" title="Select text, then pick a highlight color"><span class="pr-hint">Highlight</span>${PR_COLORS.map(c=>`<button class="pr-sw" style="background:${c[2]}" onmousedown="event.preventDefault()" onclick="prHighlight('${c[0]}')" title="${c[1]}"></button>`).join('')}<button class="pr-sw pr-sw-x" onmousedown="event.preventDefault()" onclick="prHighlight(null)" title="Remove highlight">✕</button></div></div>
+        <div class="pr-swatches" title="Select text, then pick a highlight color"><span class="pr-hint">Highlight</span>${PR_COLORS.map(c=>`<button class="pr-sw" tabindex="-1" style="background:${c[2]}" onmousedown="event.preventDefault()" onclick="prHighlight('${c[0]}')" title="${c[1]}"></button>`).join('')}<button class="pr-sw pr-sw-x" tabindex="-1" onmousedown="event.preventDefault()" onclick="prHighlight(null)" title="Remove highlight">✕</button></div></div>
         <div id="prTitle" class="pr-in pr-ed pr-ed-title" contenteditable="true" spellcheck="true" data-ph="What's the principle?">${_prToEditor(p?p.title:'')}</div></div>
       <div class="pr-fld"><label class="pr-lbl">Subtitle <span class="pr-hint">shown on cards</span></label>
         <div id="prSub" class="pr-in pr-ed pr-ed-sub" contenteditable="true" spellcheck="true" data-ph="A short one-line summary">${_prToEditor(p?p.subtitle||'':'')}</div></div>
-      <div class="pr-fld pr-fld-grow"><label class="pr-lbl">Notes <span class="pr-hint">start a line with “- ” for a bullet</span></label>
+      <div class="pr-fld pr-fld-grow"><label class="pr-lbl">Notes <span class="pr-hint">type “- ” for a bullet</span></label>
         <div id="prNotes" class="pr-in pr-ed pr-ed-notes" contenteditable="true" spellcheck="true" data-ph="- Sometimes the very thing you are resisting is the opportunity you were asking for.">${_prToEditor(p?p.notes||'':'')}</div></div>
     </div>
     <div class="pr-row">
-      ${p?`<button id="prDelBtn" class="pr-del" onclick="deletePrinciple('${_prEsc(p.id)}')">Delete</button>`:''}
       <label class="pr-rank">Rank <input id="prRank" class="pr-in" type="number" min="1" max="${p?n:n+1}" value="${p?(p.rank||1):n+1}"></label>
-      <button id="prFocusSw" class="pr-flag${p&&p.focus?' on':''}" data-on="${p&&p.focus?1:0}" onclick="this.classList.toggle('on');this.dataset.on=this.classList.contains('on')?1:0" title="Show this in the Overview hover">★ Focus</button>
+      <button id="prFocusSw" class="pr-flag${p&&p.focus?' on':''}" data-on="${p&&p.focus?1:0}" aria-pressed="${p&&p.focus?'true':'false'}" onclick="this.classList.toggle('on');const o=this.classList.contains('on');this.dataset.on=o?1:0;this.setAttribute('aria-pressed',o)" title="Show this in the Overview hover">★ Focus</button>
+      ${p?`<button id="prDelBtn" class="pr-del" tabindex="-1" onclick="deletePrinciple('${_prEsc(p.id)}')">Delete</button>`:''}
       <span style="flex:1"></span>
-      <button class="pr-btn" onclick="closePrincipleModal()">Cancel</button>
+      <button class="pr-btn" tabindex="-1" onclick="closePrincipleModal()">Cancel</button>
       <button class="pr-btn pr-save" onclick="savePrinciple(${p?`'${_prEsc(p.id)}'`:'null'})">Save</button>
     </div></div>`;
   document.body.appendChild(el);
@@ -128,7 +128,18 @@ function openPrincipleModal(id){
   });
   T.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.metaKey&&!e.ctrlKey){e.preventDefault();S.focus();}});
   S.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.metaKey&&!e.ctrlKey){e.preventDefault();N.focus();}});
-  N.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.metaKey&&!e.ctrlKey){e.preventDefault();document.execCommand('insertLineBreak');}});
+  const _line=()=>{const sl=getSelection();if(!sl.rangeCount)return null;const r=document.createRange();r.selectNodeContents(N);r.setEnd(sl.anchorNode,sl.anchorOffset);const before=r.toString().split('\n').pop();const r2=document.createRange();r2.selectNodeContents(N);r2.setStart(sl.anchorNode,sl.anchorOffset);const after=r2.toString().split('\n')[0];return {before,after,sl};};
+  N.addEventListener('keydown',e=>{
+    if(e.metaKey||e.ctrlKey||e.altKey)return;
+    const L=_line();if(!L||!L.sl.isCollapsed)return;
+    if(e.key===' '&&(L.before==='-'||L.before==='*')){e.preventDefault();L.sl.modify('extend','backward','character');document.execCommand('insertText',false,'• ');return;}
+    if(e.key==='Enter'){
+      e.preventDefault();
+      if(/^•\s*$/.test(L.before)&&!L.after.trim()){for(let i=0;i<L.before.length;i++){L.sl.modify('extend','backward','character');}document.execCommand('delete');document.execCommand('insertLineBreak');return;}
+      document.execCommand('insertLineBreak');
+      if(/^•\s/.test(L.before))document.execCommand('insertText',false,'• ');
+    }
+  });
   el.addEventListener('keydown',e=>{
     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closePrincipleModal();}
     else if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();savePrinciple(p?p.id:null);}
