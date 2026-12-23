@@ -102,20 +102,22 @@ function openPrincipleModal(id){
   const el=document.createElement('div');el.id='prModal';el.className='pr-overlay';
   el.innerHTML=`<div class="pr-modal" role="dialog" aria-label="${p?'Edit':'New'} principle">
     <div class="pr-mh"><span>${p?'Edit principle':'New principle'}</span><button class="pr-x" onclick="closePrincipleModal()" title="Close (Esc)">✕</button></div>
-    <div class="pr-lblrow"><label class="pr-lbl">Title</label>
-      <div class="pr-swatches" title="Select text, then pick a highlight color">${PR_COLORS.map(c=>`<button class="pr-sw" style="background:${c[2]}" onmousedown="event.preventDefault()" onclick="prHighlight('${c[0]}')" title="${c[1]} highlight"></button>`).join('')}<button class="pr-sw pr-sw-x" onmousedown="event.preventDefault()" onclick="prHighlight(null)" title="Remove highlight">✕</button></div></div>
-    <div id="prTitle" class="pr-in pr-ed pr-ed-title" contenteditable="true" spellcheck="true" data-ph="What's the principle?">${_prToEditor(p?p.title:'')}</div>
-    <label class="pr-lbl" style="margin-top:12px">Subtitle <span class="pr-hint">shown on cards</span></label>
-    <div id="prSub" class="pr-in pr-ed pr-ed-sub" contenteditable="true" spellcheck="true" data-ph="A short one-line summary">${_prToEditor(p?p.subtitle||'':'')}</div>
-    <label class="pr-lbl" style="margin-top:12px">Notes <span class="pr-hint">one bullet per line, start with “- ”</span></label>
-    <div id="prNotes" class="pr-in pr-ed pr-ed-notes" contenteditable="true" spellcheck="true" data-ph="- Sometimes the very thing you are resisting is the opportunity you were asking for.">${_prToEditor(p?p.notes||'':'')}</div>
+    <div class="pr-mb">
+      <div class="pr-fld"><div class="pr-lblrow"><label class="pr-lbl">Title</label>
+        <div class="pr-swatches" title="Select text, then pick a highlight color"><span class="pr-hint">Highlight</span>${PR_COLORS.map(c=>`<button class="pr-sw" style="background:${c[2]}" onmousedown="event.preventDefault()" onclick="prHighlight('${c[0]}')" title="${c[1]}"></button>`).join('')}<button class="pr-sw pr-sw-x" onmousedown="event.preventDefault()" onclick="prHighlight(null)" title="Remove highlight">✕</button></div></div>
+        <div id="prTitle" class="pr-in pr-ed pr-ed-title" contenteditable="true" spellcheck="true" data-ph="What's the principle?">${_prToEditor(p?p.title:'')}</div></div>
+      <div class="pr-fld"><label class="pr-lbl">Subtitle <span class="pr-hint">shown on cards</span></label>
+        <div id="prSub" class="pr-in pr-ed pr-ed-sub" contenteditable="true" spellcheck="true" data-ph="A short one-line summary">${_prToEditor(p?p.subtitle||'':'')}</div></div>
+      <div class="pr-fld pr-fld-grow"><label class="pr-lbl">Notes <span class="pr-hint">start a line with “- ” for a bullet</span></label>
+        <div id="prNotes" class="pr-in pr-ed pr-ed-notes" contenteditable="true" spellcheck="true" data-ph="- Sometimes the very thing you are resisting is the opportunity you were asking for.">${_prToEditor(p?p.notes||'':'')}</div></div>
+    </div>
     <div class="pr-row">
-      <label class="pr-rank">Rank <input id="prRank" class="pr-in" type="number" min="1" max="${p?n:n+1}" value="${p?(p.rank||1):n+1}"></label>
-      <button id="prFocusSw" class="pr-flag${p&&p.focus?' on':''}" data-on="${p&&p.focus?1:0}" onclick="this.classList.toggle('on');this.dataset.on=this.classList.contains('on')?1:0" title="Show this in the Overview hover">★ Focus on this</button>
-      <span style="flex:1"></span>
       ${p?`<button id="prDelBtn" class="pr-del" onclick="deletePrinciple('${_prEsc(p.id)}')">Delete</button>`:''}
-      <button class="btn btn-ghost btn-xs" onclick="closePrincipleModal()">Cancel</button>
-      <button class="btn btn-xs pr-save" onclick="savePrinciple(${p?`'${_prEsc(p.id)}'`:'null'})">Save</button>
+      <label class="pr-rank">Rank <input id="prRank" class="pr-in" type="number" min="1" max="${p?n:n+1}" value="${p?(p.rank||1):n+1}"></label>
+      <button id="prFocusSw" class="pr-flag${p&&p.focus?' on':''}" data-on="${p&&p.focus?1:0}" onclick="this.classList.toggle('on');this.dataset.on=this.classList.contains('on')?1:0" title="Show this in the Overview hover">★ Focus</button>
+      <span style="flex:1"></span>
+      <button class="pr-btn" onclick="closePrincipleModal()">Cancel</button>
+      <button class="pr-btn pr-save" onclick="savePrinciple(${p?`'${_prEsc(p.id)}'`:'null'})">Save</button>
     </div></div>`;
   document.body.appendChild(el);
   el.addEventListener('mousedown',e=>{if(e.target===el)closePrincipleModal();});

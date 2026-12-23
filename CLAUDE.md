@@ -34,6 +34,7 @@ Grep the relevant file only — do not read files not needed for the task:
 - `rules/pages.md` — per-page rules (overview, shopping, travel, pup skills, birthdays, recipes, HEB/grocery, etc.)
 - `rules/videos.md` — videos page (data model, views, stages, inline editing, grouping, keyboard shortcuts)
 - `rules/cinema.md` — cinema page (data model, layout, drag/drop + selection gotchas, modal tab/Enter flow, keyboard shortcuts)
+- `rules/ui-best-practices.md` — **read before building/restyling any UI**: modals, cards/lists, drag-sort, toggles vs flags, persistence, dark mode, color. "update ui rules" amends it.
 - `rules/deploy.md` — push to production steps
 - `rules/dark-mode.md` — dark mode design system, CSS/JS patterns, per-page checklist, completed/remaining pages
 - `rules/themes.md` — color-theme swatch system (`THEMES`, `applyTheme()`), the Modern (Apple-style) opt-in theme, and hard-won cross-engine/WebKit gotchas
