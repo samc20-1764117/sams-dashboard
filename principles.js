@@ -5,7 +5,6 @@ const _prEsc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').
 // Highlight markup: ==text== (default yellow) or ==c:text== with c = y p g b v o (pastel yellow/pink/green/blue/purple/orange)
 const PR_COLORS=[['y','Yellow','#fdf1a6'],['p','Pink','#fbc9dc'],['g','Green','#c5ecd0'],['b','Blue','#c4e0fb'],['v','Purple','#dccdf8'],['o','Orange','#fed7b0']];
 const _prHl=s=>_prEsc(s).replace(/==(?:([ypgbvo]):)?([^=][\s\S]*?)==/g,(m,c,t)=>`<span class="pr-hl pr-hl-${c||'y'}">${t}</span>`);
-let _prLastColor='y';try{_prLastColor=localStorage._prColor||'y';}catch(e){}
 function _prNotesHtml(notes){
   const lines=String(notes||'').split('\n');let out='',inUl=false;
   lines.forEach(l=>{
@@ -55,6 +54,34 @@ function _prDrop(e,targetId){
 }
 
 // ── add / edit modal ──
+// The title/notes editors are contenteditable so highlights show for real (no ==markers== while editing).
+// Highlights are applied with execCommand('hiliteColor') and converted back to ==c:text== markup on save.
+const _prHex=c=>(PR_COLORS.find(x=>x[0]===c)||PR_COLORS[0])[2];
+const _prRgb=h=>{const n=parseInt(h.slice(1),16);return `rgb(${n>>16}, ${n>>8&255}, ${n&255})`;};
+const _prCodeOfRgb=bg=>{const m=PR_COLORS.find(x=>_prRgb(x[2])===bg.replace(/\s+/g,' ').replace(/,(\S)/g,', $1'));return m?m[0]:'y';};
+const _prToEditor=t=>_prEsc(t).replace(/==(?:([ypgbvo]):)?([^=][\s\S]*?)==/g,(m,c,x)=>`<span style="background-color:${_prHex(c||'y')}">${x}</span>`).replace(/\n/g,'<br>');
+function _prFromEditor(el){
+  const runs=[],push=(t,c)=>{if(t==='')return;const l=runs[runs.length-1];if(l&&l.c===c)l.t+=t;else runs.push({t,c});};
+  const walk=(n,c)=>{
+    if(n.nodeType===3){push(n.nodeValue.replace(/ /g,' '),c);return;}
+    if(n.nodeType!==1)return;
+    if(n.tagName==='BR'){push('\n',null);return;}
+    let cc=c;const bg=n.style&&n.style.backgroundColor;
+    if(bg)cc=(bg==='transparent'||/rgba\(0, ?0, ?0, ?0\)/.test(bg))?null:_prCodeOfRgb(bg);
+    if(/^(DIV|P|LI)$/.test(n.tagName)&&runs.length&&!/\n$/.test(runs[runs.length-1].t))push('\n',null);
+    n.childNodes.forEach(k=>walk(k,cc));
+  };
+  el.childNodes.forEach(k=>walk(k,null));
+  let out='';
+  runs.forEach(r=>{
+    if(!r.c){out+=r.t;return;}
+    r.t.split(/(\n)/).forEach(part=>{
+      if(part===''||part==='\n'){out+=part;return;}
+      const m=part.match(/^(\s*)([\s\S]*?)(\s*)$/);out+=m[1]+(m[2]?`==${r.c}:${m[2]}==`:'')+m[3];
+    });
+  });
+  return out.replace(/\s+$/,'');
+}
 function openPrincipleModal(id){
   closePrincipleModal();
   const p=id?(st.principles||[]).find(x=>String(x.id)===String(id)):null;
@@ -62,14 +89,14 @@ function openPrincipleModal(id){
   const el=document.createElement('div');el.id='prModal';el.className='pr-overlay';
   el.innerHTML=`<div class="pr-modal" role="dialog" aria-label="${p?'Edit':'New'} principle">
     <div class="pr-mh"><span>${p?'Edit principle':'New principle'}</span><button class="pr-x" onclick="closePrincipleModal()" title="Close (Esc)">✕</button></div>
-    <label class="pr-lbl">Title</label>
-    <input id="prTitle" class="pr-in" type="text" autocomplete="off" placeholder="e.g. Recognize the opportunity within the challenge." value="${_prEsc(p?p.title:'')}">
-    <div class="pr-tools"><span class="pr-hint">Highlight:</span>${PR_COLORS.map(c=>`<button class="pr-sw" style="background:${c[2]}" onmousedown="event.preventDefault()" onclick="prHighlight('${c[0]}')" title="${c[1]}"></button>`).join('')}<button class="pr-sw pr-sw-x" onmousedown="event.preventDefault()" onclick="prHighlight(null)" title="Remove highlight">✕</button><span class="pr-hint">select words first · ⌘E = last color</span></div>
-    <label class="pr-lbl">Notes <span class="pr-hint">one bullet per line, start with “- ”</span></label>
-    <textarea id="prNotes" class="pr-in pr-ta" rows="7" placeholder="- Sometimes the very thing you are resisting is the opportunity you were asking for.">${_prEsc(p?p.notes||'':'')}</textarea>
+    <div class="pr-lblrow"><label class="pr-lbl">Title</label>
+      <div class="pr-swatches" title="Select text, then pick a highlight color">${PR_COLORS.map(c=>`<button class="pr-sw" style="background:${c[2]}" onmousedown="event.preventDefault()" onclick="prHighlight('${c[0]}')" title="${c[1]} highlight"></button>`).join('')}<button class="pr-sw pr-sw-x" onmousedown="event.preventDefault()" onclick="prHighlight(null)" title="Remove highlight">✕</button></div></div>
+    <div id="prTitle" class="pr-in pr-ed pr-ed-title" contenteditable="true" spellcheck="true" data-ph="What's the principle?">${_prToEditor(p?p.title:'')}</div>
+    <label class="pr-lbl" style="margin-top:12px">Notes <span class="pr-hint">one bullet per line, start with “- ”</span></label>
+    <div id="prNotes" class="pr-in pr-ed pr-ed-notes" contenteditable="true" spellcheck="true" data-ph="- Sometimes the very thing you are resisting is the opportunity you were asking for.">${_prToEditor(p?p.notes||'':'')}</div>
     <div class="pr-row">
       <label class="pr-rank">Rank <input id="prRank" class="pr-in" type="number" min="1" max="${p?n:n+1}" value="${p?(p.rank||1):n+1}"></label>
-      <button id="prFocusSw" class="sal-sw" role="switch" aria-checked="${p?!!p.focus:false}" onclick="this.setAttribute('aria-checked',this.getAttribute('aria-checked')==='true'?'false':'true')"><span class="trk"></span>Focus on this</button>
+      <button id="prFocusSw" class="pr-flag${p&&p.focus?' on':''}" data-on="${p&&p.focus?1:0}" onclick="this.classList.toggle('on');this.dataset.on=this.classList.contains('on')?1:0" title="Show this in the Overview hover">★ Focus on this</button>
       <span style="flex:1"></span>
       ${p?`<button id="prDelBtn" class="pr-del" onclick="deletePrinciple('${_prEsc(p.id)}')">Delete</button>`:''}
       <button class="btn btn-ghost btn-xs" onclick="closePrincipleModal()">Cancel</button>
@@ -77,34 +104,32 @@ function openPrincipleModal(id){
     </div></div>`;
   document.body.appendChild(el);
   el.addEventListener('mousedown',e=>{if(e.target===el)closePrincipleModal();});
-  ['prTitle','prNotes'].forEach(i=>{const f=document.getElementById(i);f.addEventListener('focus',()=>{_prLastField=f;});});
+  const T=document.getElementById('prTitle'),N=document.getElementById('prNotes');
+  [T,N].forEach(f=>{
+    f.addEventListener('focus',()=>{_prLastField=f;});
+    f.addEventListener('paste',e=>{e.preventDefault();let t=(e.clipboardData||window.clipboardData).getData('text/plain');if(f===T)t=t.replace(/\s*\n\s*/g,' ');document.execCommand('insertText',false,t);});
+  });
+  T.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.metaKey&&!e.ctrlKey){e.preventDefault();N.focus();}});
+  N.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.metaKey&&!e.ctrlKey){e.preventDefault();document.execCommand('insertLineBreak');}});
   el.addEventListener('keydown',e=>{
     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closePrincipleModal();}
-    else if((e.metaKey||e.ctrlKey)&&e.key.toLowerCase()==='e'){e.preventDefault();prHighlight();}
     else if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();savePrinciple(p?p.id:null);}
-    else if(e.key==='Enter'&&e.target.id==='prTitle'){e.preventDefault();document.getElementById('prNotes').focus();}
   });
-  _prLastField=document.getElementById('prTitle');_prLastField.focus();
+  _prLastField=T;T.focus();
+  const r=document.createRange();r.selectNodeContents(T);r.collapse(false);const sl=getSelection();sl.removeAllRanges();sl.addRange(r);
 }
 function closePrincipleModal(){const m=document.getElementById('prModal');if(m)m.remove();_prDelArm=null;}
-function prHighlight(color){
+// Select text in the title/notes, then click a color (or ✕ to clear).
+function prHighlight(code){
   const a=document.activeElement,f=(a&&(a.id==='prTitle'||a.id==='prNotes'))?a:_prLastField;if(!f)return;
-  f.focus();let s=f.selectionStart,e=f.selectionEnd,v=f.value;if(s===e)return;
-  const toggle=color===undefined;if(toggle)color=_prLastColor;
-  let cur=null,from=s,to=e,inner=v.slice(s,e);
-  const sel=v.slice(s,e).match(/^==(?:([ypgbvo]):)?([^=][\s\S]*?)==$/);
-  if(sel){cur=sel[1]||'y';inner=sel[2];}
-  else{const pre=v.slice(0,s).match(/==(?:([ypgbvo]):)?$/);if(pre&&v.slice(e,e+2)==='=='){cur=pre[1]||'y';from=s-pre[0].length;to=e+2;}}
-  let out;
-  if(color===null||(cur&&toggle&&cur===color))out=inner;                 // clear (or ⌘E on same color = toggle off)
-  else{out=`==${color}:${inner}==`;if(color!==undefined&&!toggle||toggle){_prLastColor=color;try{localStorage._prColor=color;}catch(x){}}}
-  f.value=v.slice(0,from)+out+v.slice(to);
-  const ns=from+(out===inner?0:out.indexOf(inner));f.setSelectionRange(ns,ns+inner.length);
+  const sel=getSelection();if(!sel.rangeCount||sel.isCollapsed||!f.contains(sel.anchorNode)||!f.contains(sel.focusNode))return;
+  f.focus();document.execCommand('styleWithCSS',false,true);
+  document.execCommand('hiliteColor',false,code?_prHex(code):'transparent');
 }
 function savePrinciple(id){
-  const title=document.getElementById('prTitle').value.trim(),notes=document.getElementById('prNotes').value.replace(/\s+$/,'');
+  const title=_prFromEditor(document.getElementById('prTitle')).replace(/\n+/g,' ').trim(),notes=_prFromEditor(document.getElementById('prNotes'));
   if(!title){const t=document.getElementById('prTitle');t.classList.add('pr-bad');t.focus();setTimeout(()=>t.classList.remove('pr-bad'),900);return;}
-  const focus=document.getElementById('prFocusSw').getAttribute('aria-checked')==='true',want=parseInt(document.getElementById('prRank').value)||9999;
+  const focus=document.getElementById('prFocusSw').dataset.on==='1',want=parseInt(document.getElementById('prRank').value)||9999;
   const now=new Date().toISOString();
   let list=_prSorted(),row;
   if(id){row=list.find(x=>String(x.id)===String(id));if(!row)return;list=list.filter(x=>x!==row);Object.assign(row,{title,notes:notes||null,focus,updated_at:now});}
