@@ -2527,3 +2527,9 @@ body.dark .pr-card.pr-focus{border-color:rgba(245,165,36,.28);background:rgba(24
 .pr-tip-i.has-n .pr-sub::after{content:' ›';opacity:.5}
 .pr-tip-notes{width:min(340px,calc(100vw - 16px));padding:12px 14px}
 .pr-tip-notes .pr-title{font-size:13px;margin-bottom:6px}.pr-tip-notes .pr-notes{margin:0;font-size:12px}
+
+/* Principles: highlights must not change layout (padding offset by equal negative margin) so titles/subtitles stay left-aligned */
+.pr-hl{padding:0 3px;margin:0 -3px}
+/* hide the inner scrollbar so card edges line up exactly with the header edges (still scrolls) */
+#page-principles #principlesPageContent{scrollbar-width:none;-ms-overflow-style:none}
+#page-principles #principlesPageContent::-webkit-scrollbar{display:none}
