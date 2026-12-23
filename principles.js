@@ -15,22 +15,31 @@ function _prNotesHtml(notes){
   return out+(inUl?'</ul>':'');
 }
 const _prSorted=()=>[...(st.principles||[])].sort((a,b)=>(a.rank||9999)-(b.rank||9999)||String(a.created_at).localeCompare(String(b.created_at)));
-let _prFocusOnly=false,_prDragId=null,_prLastField=null,_prDelArm=null;
-try{_prFocusOnly=localStorage._prFocusOnly==='1';}catch(e){}
+let _prFocusOnly=false,_prDragId=null,_prLastField=null,_prDelArm=null,_prView='cards';
+try{_prFocusOnly=localStorage._prFocusOnly==='1';_prView=localStorage._prView==='list'?'list':'cards';}catch(e){}
+// Instant paint on refresh: last-known principles are cached locally (like the theme) and replaced as soon as Supabase answers.
+try{if(!(st.principles||[]).length){const c=JSON.parse(localStorage._prCache||'[]');if(c.length)st.principles=c;}}catch(e){}
+function _prCacheWrite(){try{localStorage._prCache=JSON.stringify((st.principles||[]).filter(p=>!String(p.id).startsWith('l-')).map(p=>({id:p.id,title:p.title,subtitle:p.subtitle||null,notes:p.notes||null,rank:p.rank,focus:!!p.focus,created_at:p.created_at})));}catch(e){}}
+function setPrView(v){_prView=v==='list'?'list':'cards';try{localStorage._prView=_prView;}catch(e){}renderPrinciplesPage();}
 
 function renderPrinciplesPage(){
   const box=document.getElementById('principlesPageContent');if(!box)return;
-  const all=_prSorted(),list=_prFocusOnly?all.filter(p=>p.focus):all;
+  _prCacheWrite();
+  const all=_prSorted(),list=_prFocusOnly?all.filter(p=>p.focus):all,cards=_prView==='cards';
   const cnt=document.getElementById('prCount');if(cnt)cnt.textContent=all.length+(all.length===1?' principle':' principles');
-  const fb=document.getElementById('prFocusBtn');if(fb){fb.setAttribute('aria-checked',String(_prFocusOnly));}
+  const fb=document.getElementById('prFocusBtn');if(fb)fb.setAttribute('aria-checked',String(_prFocusOnly));
+  const vc=document.getElementById('prViewCards'),vl=document.getElementById('prViewList');
+  if(vc){vc.classList.toggle('on',cards);vc.setAttribute('aria-pressed',String(cards));}if(vl){vl.classList.toggle('on',!cards);vl.setAttribute('aria-pressed',String(!cards));}
   if(!all.length){box.innerHTML='<div class="pr-empty">No principles yet — click <b>+</b> to add the first one.</div>';return;}
-  if(!list.length){box.innerHTML='<div class="pr-empty">Nothing starred as a focus yet. Click the ☆ on a principle to add it here.</div>';return;}
-  box.innerHTML=list.map(p=>{
-    const n=all.indexOf(p)+1,drag=!_prFocusOnly;
-    return `<div class="pr-card${p.focus?' pr-focus':''}" data-id="${_prEsc(p.id)}" ${drag?'draggable="true"':''} ondragstart="_prDragStart(event,'${_prEsc(p.id)}')" ondragover="_prDragOver(event)" ondragleave="this.classList.remove('pr-over')" ondrop="_prDrop(event,'${_prEsc(p.id)}')" ondragend="_prDragEnd()" ondblclick="openPrincipleModal('${_prEsc(p.id)}')">
-      <div class="pr-body"><div class="pr-title"><span class="pr-num">${n}.</span> ${_prHl(p.title)}</div>${p.notes?`<div class="pr-notes">${_prNotesHtml(p.notes)}</div>`:''}</div>
-      <div class="pr-acts"><button class="pr-star${p.focus?' on':''}" title="${p.focus?'Remove from focus':'Focus on this'}" onclick="event.stopPropagation();togglePrincipleFocus('${_prEsc(p.id)}')">${p.focus?'★':'☆'}</button><button class="pr-edit" title="Edit" onclick="event.stopPropagation();openPrincipleModal('${_prEsc(p.id)}')">✎</button></div>
+  if(!list.length){box.innerHTML='<div class="pr-empty">Nothing flagged as a focus yet. Click the ☆ on a principle to add it here.</div>';return;}
+  const drag=!_prFocusOnly,eid=p=>_prEsc(p.id);
+  const html=list.map(p=>{
+    const n=all.indexOf(p)+1,sub=p.subtitle?`<div class="pr-sub">${_prHl(p.subtitle)}</div>`:'';
+    return `<div class="pr-card${p.focus?' pr-focus':''}" data-id="${eid(p)}" ${drag?'draggable="true"':''} ondragstart="_prDragStart(event,'${eid(p)}')" ondragover="_prDragOver(event)" ondragleave="_prDragLeave(event)" ondrop="_prDrop(event,'${eid(p)}')" ondragend="_prDragEnd()" ondblclick="openPrincipleModal('${eid(p)}')">
+      <div class="pr-body"><div class="pr-title"><span class="pr-num">${n}.</span> ${_prHl(p.title)}</div>${sub}${!cards&&p.notes?`<div class="pr-notes">${_prNotesHtml(p.notes)}</div>`:''}</div>
+      <div class="pr-acts"><button class="pr-star${p.focus?' on':''}" title="${p.focus?'Remove from focus':'Focus on this'}" onclick="event.stopPropagation();togglePrincipleFocus('${eid(p)}')">${p.focus?'★':'☆'}</button><button class="pr-edit" title="Edit" onclick="event.stopPropagation();openPrincipleModal('${eid(p)}')">✎</button></div>
     </div>`;}).join('');
+  box.innerHTML=cards?`<div class="pr-grid">${html}</div>`:html;
 }
 function togglePrFocusOnly(){_prFocusOnly=!_prFocusOnly;try{localStorage._prFocusOnly=_prFocusOnly?'1':'';}catch(e){}renderPrinciplesPage();}
 
@@ -42,15 +51,19 @@ function togglePrincipleFocus(id){
   p.focus=!p.focus;p.updated_at=new Date().toISOString();renderPrinciplesPage();_prPatch(p,{focus:p.focus});
 }
 
-// ── drag to reorder ──
+// ── drag to reorder (list: up/down · cards: to another position). Rank = position, renumbered 1..N ──
+const _prAfter=e=>{const r=e.currentTarget.getBoundingClientRect();return _prView==='cards'?(e.clientX>r.left+r.width/2):(e.clientY>r.top+r.height/2);};
 function _prDragStart(e,id){_prDragId=id;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',id);}catch(x){}e.currentTarget.classList.add('pr-dragging');}
-function _prDragOver(e){if(_prDragId==null)return;e.preventDefault();e.currentTarget.classList.add('pr-over');}
-function _prDragEnd(){_prDragId=null;document.querySelectorAll('.pr-card').forEach(c=>c.classList.remove('pr-over','pr-dragging'));}
+function _prDragOver(e){if(_prDragId==null)return;e.preventDefault();const c=e.currentTarget,after=_prAfter(e);c.classList.toggle('pr-ins-after',after);c.classList.toggle('pr-ins-before',!after);}
+function _prDragLeave(e){e.currentTarget.classList.remove('pr-ins-before','pr-ins-after');}
+function _prDragEnd(){_prDragId=null;document.querySelectorAll('.pr-card').forEach(c=>c.classList.remove('pr-ins-before','pr-ins-after','pr-dragging'));}
 function _prDrop(e,targetId){
-  e.preventDefault();const id=_prDragId;_prDragEnd();if(id==null||String(id)===String(targetId))return;
-  const list=_prSorted(),from=list.findIndex(x=>String(x.id)===String(id)),to=list.findIndex(x=>String(x.id)===String(targetId));
-  if(from<0||to<0)return;const[m]=list.splice(from,1);list.splice(to,0,m);
-  st.principles=list;const ch=_prRenumber(list);renderPrinciplesPage();ch.forEach(x=>_prPatch(x,{rank:x.rank}));
+  e.preventDefault();const id=_prDragId,after=_prAfter(e);_prDragEnd();if(id==null||String(id)===String(targetId))return;
+  const list=_prSorted(),from=list.findIndex(x=>String(x.id)===String(id));if(from<0)return;
+  const[m]=list.splice(from,1);let to=list.findIndex(x=>String(x.id)===String(targetId));if(to<0)return;
+  list.splice(after?to+1:to,0,m);
+  st.principles=list;const ch=_prRenumber(list);if(!ch.length)return;
+  renderPrinciplesPage();ch.forEach(x=>_prPatch(x,{rank:x.rank}));
 }
 
 // ── add / edit modal ──
@@ -92,6 +105,8 @@ function openPrincipleModal(id){
     <div class="pr-lblrow"><label class="pr-lbl">Title</label>
       <div class="pr-swatches" title="Select text, then pick a highlight color">${PR_COLORS.map(c=>`<button class="pr-sw" style="background:${c[2]}" onmousedown="event.preventDefault()" onclick="prHighlight('${c[0]}')" title="${c[1]} highlight"></button>`).join('')}<button class="pr-sw pr-sw-x" onmousedown="event.preventDefault()" onclick="prHighlight(null)" title="Remove highlight">✕</button></div></div>
     <div id="prTitle" class="pr-in pr-ed pr-ed-title" contenteditable="true" spellcheck="true" data-ph="What's the principle?">${_prToEditor(p?p.title:'')}</div>
+    <label class="pr-lbl" style="margin-top:12px">Subtitle <span class="pr-hint">shown on cards</span></label>
+    <div id="prSub" class="pr-in pr-ed pr-ed-sub" contenteditable="true" spellcheck="true" data-ph="A short one-line summary">${_prToEditor(p?p.subtitle||'':'')}</div>
     <label class="pr-lbl" style="margin-top:12px">Notes <span class="pr-hint">one bullet per line, start with “- ”</span></label>
     <div id="prNotes" class="pr-in pr-ed pr-ed-notes" contenteditable="true" spellcheck="true" data-ph="- Sometimes the very thing you are resisting is the opportunity you were asking for.">${_prToEditor(p?p.notes||'':'')}</div>
     <div class="pr-row">
@@ -104,12 +119,13 @@ function openPrincipleModal(id){
     </div></div>`;
   document.body.appendChild(el);
   el.addEventListener('mousedown',e=>{if(e.target===el)closePrincipleModal();});
-  const T=document.getElementById('prTitle'),N=document.getElementById('prNotes');
-  [T,N].forEach(f=>{
+  const T=document.getElementById('prTitle'),S=document.getElementById('prSub'),N=document.getElementById('prNotes');
+  [T,S,N].forEach(f=>{
     f.addEventListener('focus',()=>{_prLastField=f;});
-    f.addEventListener('paste',e=>{e.preventDefault();let t=(e.clipboardData||window.clipboardData).getData('text/plain');if(f===T)t=t.replace(/\s*\n\s*/g,' ');document.execCommand('insertText',false,t);});
+    f.addEventListener('paste',e=>{e.preventDefault();let t=(e.clipboardData||window.clipboardData).getData('text/plain');if(f!==N)t=t.replace(/\s*\n\s*/g,' ');document.execCommand('insertText',false,t);});
   });
-  T.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.metaKey&&!e.ctrlKey){e.preventDefault();N.focus();}});
+  T.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.metaKey&&!e.ctrlKey){e.preventDefault();S.focus();}});
+  S.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.metaKey&&!e.ctrlKey){e.preventDefault();N.focus();}});
   N.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.metaKey&&!e.ctrlKey){e.preventDefault();document.execCommand('insertLineBreak');}});
   el.addEventListener('keydown',e=>{
     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closePrincipleModal();}
@@ -121,26 +137,26 @@ function openPrincipleModal(id){
 function closePrincipleModal(){const m=document.getElementById('prModal');if(m)m.remove();_prDelArm=null;}
 // Select text in the title/notes, then click a color (or ✕ to clear).
 function prHighlight(code){
-  const a=document.activeElement,f=(a&&(a.id==='prTitle'||a.id==='prNotes'))?a:_prLastField;if(!f)return;
+  const a=document.activeElement,f=(a&&(a.id==='prTitle'||a.id==='prSub'||a.id==='prNotes'))?a:_prLastField;if(!f)return;
   const sel=getSelection();if(!sel.rangeCount||sel.isCollapsed||!f.contains(sel.anchorNode)||!f.contains(sel.focusNode))return;
   f.focus();document.execCommand('styleWithCSS',false,true);
   document.execCommand('hiliteColor',false,code?_prHex(code):'transparent');
 }
 function savePrinciple(id){
-  const title=_prFromEditor(document.getElementById('prTitle')).replace(/\n+/g,' ').trim(),notes=_prFromEditor(document.getElementById('prNotes'));
+  const title=_prFromEditor(document.getElementById('prTitle')).replace(/\n+/g,' ').trim(),subtitle=_prFromEditor(document.getElementById('prSub')).replace(/\n+/g,' ').trim(),notes=_prFromEditor(document.getElementById('prNotes'));
   if(!title){const t=document.getElementById('prTitle');t.classList.add('pr-bad');t.focus();setTimeout(()=>t.classList.remove('pr-bad'),900);return;}
   const focus=document.getElementById('prFocusSw').dataset.on==='1',want=parseInt(document.getElementById('prRank').value)||9999;
   const now=new Date().toISOString();
   let list=_prSorted(),row;
-  if(id){row=list.find(x=>String(x.id)===String(id));if(!row)return;list=list.filter(x=>x!==row);Object.assign(row,{title,notes:notes||null,focus,updated_at:now});}
-  else row={id:'l-'+Date.now(),title,notes:notes||null,focus,rank:0,created_at:now,updated_at:now};
+  if(id){row=list.find(x=>String(x.id)===String(id));if(!row)return;list=list.filter(x=>x!==row);const hadSub=!!row.subtitle;Object.assign(row,{title,subtitle:subtitle||null,notes:notes||null,focus,updated_at:now});row._subTouch=hadSub||!!subtitle;}
+  else row={id:'l-'+Date.now(),title,subtitle:subtitle||null,notes:notes||null,focus,rank:0,created_at:now,updated_at:now};
   list.splice(Math.max(0,Math.min(list.length,want-1)),0,row);
   st.principles=list;const ch=_prRenumber(list);
   closePrincipleModal();renderPrinciplesPage();
-  if(id){_prPatch(row,{title,notes:row.notes,focus,rank:row.rank,updated_at:now});ch.filter(x=>x!==row).forEach(x=>_prPatch(x,{rank:x.rank}));}
+  if(id){const f={title,notes:row.notes,focus,rank:row.rank,updated_at:now};if(row._subTouch)f.subtitle=row.subtitle;delete row._subTouch;_prPatch(row,f);ch.filter(x=>x!==row).forEach(x=>_prPatch(x,{rank:x.rank}));}
   else{
     const localId=row.id;
-    sbReq('POST','principles',{title,notes:row.notes,focus,rank:row.rank}).then(sv=>{
+    sbReq('POST','principles',Object.assign({title,notes:row.notes,focus,rank:row.rank},subtitle?{subtitle}:{})).then(sv=>{
       if(sv&&sv[0]){const i=st.principles.findIndex(x=>x.id===localId);if(i>=0)st.principles[i]=sv[0];renderPrinciplesPage();}
     });
     ch.filter(x=>x!==row).forEach(x=>_prPatch(x,{rank:x.rank}));
@@ -159,7 +175,7 @@ function deletePrinciple(id){
 function _prShowTip(btn){
   let t=document.getElementById('prTip');if(!t){t=document.createElement('div');t.id='prTip';t.className='pr-tip';document.body.appendChild(t);}
   const f=_prSorted().filter(p=>p.focus),all=_prSorted();
-  t.innerHTML=`<div class="pr-tip-h">Focusing on</div>`+(f.length?f.map(p=>`<div class="pr-tip-i"><div class="pr-title"><span class="pr-num">${all.indexOf(p)+1}.</span> ${_prHl(p.title)}</div>${p.notes?`<div class="pr-notes">${_prNotesHtml(p.notes)}</div>`:''}</div>`).join(''):'<div class="pr-tip-e">Nothing starred yet — open Principles and click ☆.</div>');
+  t.innerHTML=`<div class="pr-tip-h">Focusing on</div>`+(f.length?f.map(p=>`<div class="pr-tip-i"><div class="pr-title"><span class="pr-num">${all.indexOf(p)+1}.</span> ${_prHl(p.title)}</div>${p.subtitle?`<div class="pr-sub">${_prHl(p.subtitle)}</div>`:''}${p.notes?`<div class="pr-notes">${_prNotesHtml(p.notes)}</div>`:''}</div>`).join(''):'<div class="pr-tip-e">Nothing starred yet — open Principles and click ☆.</div>');
   t.style.display='block';
   const r=btn.getBoundingClientRect(),w=t.offsetWidth,h=t.offsetHeight;
   t.style.left=Math.max(8,Math.min(window.innerWidth-w-8,r.left+r.width/2-w/2))+'px';

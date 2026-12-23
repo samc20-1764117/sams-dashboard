@@ -2337,7 +2337,7 @@ body.dark #salTip{background:#24242f;color:#f2f2f7;border-color:rgba(255,255,255
 /* ── Principles page ── */
 .pr-hl{color:#1c1917;font-weight:600;padding:0 3px;border-radius:4px;box-decoration-break:clone;-webkit-box-decoration-break:clone;background:#fdf1a6}
 .pr-hl-y{background:#fdf1a6}.pr-hl-p{background:#fbc9dc}.pr-hl-g{background:#c5ecd0}.pr-hl-b{background:#c4e0fb}.pr-hl-v{background:#dccdf8}.pr-hl-o{background:#fed7b0}
-.pr-card{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;margin-top:10px;border-radius:14px;border:1px solid var(--border,rgba(0,0,0,.08));background:rgba(255,255,255,.5);transition:box-shadow .15s,border-color .15s,transform .15s;cursor:default}
+.pr-card{display:flex;gap:12px;align-items:flex-start;padding:14px 16px;margin-top:10px;border-radius:14px;border:1px solid rgba(120,113,145,.22);background:rgba(120,120,140,.05);transition:box-shadow .15s,border-color .15s,transform .15s;cursor:default}
 body.dark .pr-card{background:rgba(255,255,255,.04);border-color:rgba(255,255,255,.08)}
 .pr-card:hover{box-shadow:0 4px 14px rgba(0,0,0,.08)}
 .pr-card.pr-focus{border-color:rgba(245,165,36,.55);box-shadow:inset 3px 0 0 #f5a524}
@@ -2391,3 +2391,21 @@ body.dark .pr-tip{background:#24242f;color:#f2f2f7;border-color:rgba(255,255,255
 .pr-flag{border:1px solid var(--border,rgba(0,0,0,.14));background:transparent;color:var(--muted);border-radius:999px;font:inherit;font-size:11px;font-weight:700;padding:5px 12px;cursor:pointer;transition:all .15s}
 .pr-flag:hover{border-color:#f5a524;color:#d98a0b}
 .pr-flag.on{background:#f5a524;border-color:#f5a524;color:#1c1917}
+
+/* Principles: card grid, view switch, subtitle, drag insertion markers */
+.pr-seg{display:inline-flex;border:1px solid var(--border,rgba(0,0,0,.12));border-radius:999px;padding:2px;margin-right:10px;background:rgba(120,120,140,.08)}
+.pr-seg button{display:inline-flex;align-items:center;gap:5px;border:none;background:transparent;color:var(--muted);font:inherit;font-size:10px;font-weight:700;padding:3px 10px;border-radius:999px;cursor:pointer;transition:background .15s,color .15s}
+.pr-seg button.on{background:#fff;color:#1c1917;box-shadow:0 1px 3px rgba(0,0,0,.15)}
+body.dark .pr-seg button.on{background:#3a3a4a;color:#f2f2f7}
+.pr-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(250px,1fr));gap:12px;padding-top:4px}
+.pr-grid .pr-card{margin-top:0;min-height:112px;padding:16px 18px;position:relative;align-items:stretch;flex-direction:column;transition:transform .15s,box-shadow .15s,border-color .15s}
+.pr-grid .pr-card:hover{transform:translateY(-2px);box-shadow:0 8px 20px rgba(0,0,0,.1)}
+.pr-grid .pr-acts{position:absolute;top:8px;right:8px}
+.pr-grid .pr-body{padding-right:44px}
+.pr-grid .pr-title{font-size:15px}
+.pr-sub{margin-top:4px;font-size:13px;color:var(--muted);line-height:1.45}
+.pr-card .pr-notes{margin-top:8px}
+.pr-ed-sub{font-size:13px;max-height:80px}
+.pr-card.pr-ins-before{box-shadow:0 -3px 0 0 #6d5fe6}.pr-card.pr-ins-after{box-shadow:0 3px 0 0 #6d5fe6}
+.pr-grid .pr-card.pr-ins-before{box-shadow:-4px 0 0 0 #6d5fe6}.pr-grid .pr-card.pr-ins-after{box-shadow:4px 0 0 0 #6d5fe6}
+.pr-tip .pr-sub{font-size:11.5px}
