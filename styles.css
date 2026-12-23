@@ -2469,3 +2469,13 @@ body.dark .pr-row{border-top-color:rgba(255,255,255,.08)}
 #page-principles .ch .pr-seg{margin-right:0}
 #prFocusBtn{min-height:30px;padding:5px 14px}
 .pr-flag:focus-visible,.pr-btn:focus-visible,.pr-in:focus-visible{outline:2px solid var(--accent);outline-offset:2px}
+
+/* lighter cards (HIG: content layer stays quiet; hairline separator border, hierarchy from type not heavy fills) */
+.pr-card{background:rgba(255,255,255,.78);border:1px solid rgba(60,60,67,.12);box-shadow:0 1px 2px rgba(0,0,0,.04)}
+.pr-card:hover,.pr-grid .pr-card:hover{background:rgba(255,255,255,.95);border-color:rgba(60,60,67,.18);box-shadow:0 6px 18px rgba(0,0,0,.08)}
+.pr-card.pr-focus{border-color:rgba(245,165,36,.55)}
+body.dark .pr-card{background:rgba(255,255,255,.05);border-color:rgba(255,255,255,.09);box-shadow:none}
+body.dark .pr-card:hover,body.dark .pr-grid .pr-card:hover{background:rgba(255,255,255,.09);border-color:rgba(255,255,255,.16);box-shadow:0 6px 18px rgba(0,0,0,.35)}
+body.dark .pr-card.pr-focus{border-color:rgba(245,165,36,.5)}
+.pr-card .pr-notes{border-top-color:rgba(60,60,67,.1)}body.dark .pr-card .pr-notes{border-top-color:rgba(255,255,255,.08)}
+body.dark .pr-star:not(.on),body.dark .pr-edit{color:#a8a8b6;opacity:.85}.pr-star:not(.on),.pr-edit{color:#7c7068}
