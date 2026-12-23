@@ -3,7 +3,8 @@
 // as ==words== in title/notes and rendered red+bold. Focus principles show in the Overview hover.
 const _prEsc=s=>String(s==null?'':s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
 // Highlight markup: ==text== (default yellow) or ==c:text== with c = y p g b v o (pastel yellow/pink/green/blue/purple/orange)
-const PR_COLORS=[['y','Yellow','#fdf1a6'],['p','Pink','#fbc9dc'],['g','Green','#c5ecd0'],['b','Blue','#c4e0fb'],['v','Purple','#dccdf8'],['o','Orange','#fed7b0']];
+const PR_COLORS=[['y','Yellow','#fdf6cd'],['p','Pink','#fde4ee'],['g','Green','#dff4e6'],['b','Blue','#dfedfc'],['v','Purple','#ebe4fb'],['o','Orange','#fee9d3']];
+const PR_DOT={y:'#f7dc6f',p:'#f4a6c4',g:'#8fd6a6',b:'#8cc2f5',v:'#bda6ef',o:'#f8b982'};
 const _prHl=s=>_prEsc(s).replace(/==(?:([ypgbvo]):)?([^=][\s\S]*?)==/g,(m,c,t)=>`<span class="pr-hl pr-hl-${c||'y'}">${t}</span>`);
 function _prNotesHtml(notes){
   const lines=String(notes||'').split('\n');let out='',inUl=false;
@@ -35,11 +36,11 @@ function renderPrinciplesPage(){
   const drag=!_prFocusOnly,eid=p=>_prEsc(p.id);
   const html=list.map(p=>{
     const n=all.indexOf(p)+1,sub=p.subtitle?`<div class="pr-sub">${_prHl(p.subtitle)}</div>`:'';
-    return `<div class="pr-card${p.focus?' pr-focus':''}" data-id="${eid(p)}" ${drag?'draggable="true"':''} ondragstart="_prDragStart(event,'${eid(p)}')" ondragover="_prDragOver(event)" ondragleave="_prDragLeave(event)" ondrop="_prDrop(event,'${eid(p)}')" ondragend="_prDragEnd()" ondblclick="openPrincipleModal('${eid(p)}')">
+    return `<div class="pr-card${p.focus?' pr-focus':''}" data-id="${eid(p)}" ${drag?'draggable="true"':''} ondragstart="_prDragStart(event,'${eid(p)}')" ondragover="_prDragOver(event,'${eid(p)}')" ondrop="_prDrop(event)" ondragend="_prDragEnd()" ondblclick="openPrincipleModal('${eid(p)}')">
       <div class="pr-body"><div class="pr-title"><span class="pr-num">${n}.</span> ${_prHl(p.title)}</div>${sub}${!cards&&p.notes?`<div class="pr-notes">${_prNotesHtml(p.notes)}</div>`:''}</div>
-      <div class="pr-acts"><button class="pr-star${p.focus?' on':''}" title="${p.focus?'Remove from focus':'Focus on this'}" onclick="event.stopPropagation();togglePrincipleFocus('${eid(p)}')">${p.focus?'★':'☆'}</button><button class="pr-edit" title="Edit" onclick="event.stopPropagation();openPrincipleModal('${eid(p)}')">✎</button></div>
+      <div class="pr-acts"><button class="pr-star${p.focus?' on':''}" title="${p.focus?'Remove from focus':'Focus on this'}" onclick="event.stopPropagation();togglePrincipleFocus('${eid(p)}')">${p.focus?'★':'☆'}</button></div>
     </div>`;}).join('');
-  box.innerHTML=cards?`<div class="pr-grid">${html}</div>`:html;
+  box.innerHTML=cards?`<div class="pr-grid" id="prWrap" ondragover="if(_prDragId!=null)event.preventDefault()" ondrop="_prDrop(event)">${html}</div>`:`<div class="pr-listwrap" id="prWrap" ondragover="if(_prDragId!=null)event.preventDefault()" ondrop="_prDrop(event)">${html}</div>`;
 }
 function togglePrFocusOnly(){_prFocusOnly=!_prFocusOnly;try{localStorage._prFocusOnly=_prFocusOnly?'1':'';}catch(e){}renderPrinciplesPage();}
 
@@ -51,18 +52,38 @@ function togglePrincipleFocus(id){
   p.focus=!p.focus;p.updated_at=new Date().toISOString();renderPrinciplesPage();_prPatch(p,{focus:p.focus});
 }
 
-// ── drag to reorder (list: up/down · cards: to another position). Rank = position, renumbered 1..N ──
-const _prAfter=e=>{const r=e.currentTarget.getBoundingClientRect();return _prView==='cards'?(e.clientX>r.left+r.width/2):(e.clientY>r.top+r.height/2);};
-function _prDragStart(e,id){_prDragId=id;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',id);}catch(x){}e.currentTarget.classList.add('pr-dragging');}
-function _prDragOver(e){if(_prDragId==null)return;e.preventDefault();const c=e.currentTarget,after=_prAfter(e);c.classList.toggle('pr-ins-after',after);c.classList.toggle('pr-ins-before',!after);}
-function _prDragLeave(e){e.currentTarget.classList.remove('pr-ins-before','pr-ins-after');}
-function _prDragEnd(){_prDragId=null;document.querySelectorAll('.pr-card').forEach(c=>c.classList.remove('pr-ins-before','pr-ins-after','pr-dragging'));}
-function _prDrop(e,targetId){
-  e.preventDefault();const id=_prDragId,after=_prAfter(e);_prDragEnd();if(id==null||String(id)===String(targetId))return;
-  const list=_prSorted(),from=list.findIndex(x=>String(x.id)===String(id));if(from<0)return;
-  const[m]=list.splice(from,1);let to=list.findIndex(x=>String(x.id)===String(targetId));if(to<0)return;
-  list.splice(after?to+1:to,0,m);
-  st.principles=list;const ch=_prRenumber(list);if(!ch.length)return;
+// ── drag to reorder (Notion/Canva-style): card lifts, the others glide aside live, drop commits. Rank = position, renumbered 1..N ──
+let _prDropped=false;
+function _prFlip(mutate){
+  const cs=[...document.querySelectorAll('#prWrap .pr-card')],before=new Map(cs.map(c=>[c,c.getBoundingClientRect()]));
+  mutate();
+  cs.forEach(c=>{if(c.classList.contains('pr-dragging'))return;const a=before.get(c),n=c.getBoundingClientRect(),dx=a.left-n.left,dy=a.top-n.top;if(!dx&&!dy)return;
+    c.style.transition='none';c.style.transform=`translate(${dx}px,${dy}px)`;c.getBoundingClientRect();
+    c.style.transition='transform .22s cubic-bezier(.2,.8,.2,1)';c.style.transform='';});
+}
+function _prDragStart(e,id){
+  _prDragId=id;_prDropped=false;e.dataTransfer.effectAllowed='move';try{e.dataTransfer.setData('text/plain',id);}catch(x){}
+  const el=e.currentTarget;setTimeout(()=>el.classList.add('pr-dragging'),0);document.getElementById('prWrap')?.classList.add('pr-sorting');
+}
+function _prDragOver(e,targetId){
+  if(_prDragId==null)return;e.preventDefault();e.dataTransfer.dropEffect='move';
+  const wrap=document.getElementById('prWrap'),me=wrap&&wrap.querySelector(`.pr-card[data-id="${CSS.escape(String(_prDragId))}"]`),t=e.currentTarget;
+  if(!me||t===me)return;
+  const r=t.getBoundingClientRect(),grid=_prView==='cards';
+  const after=grid?(e.clientX>r.left+r.width/2):(e.clientY>r.top+r.height/2);
+  const want=after?t.nextElementSibling:t;if(want===me||(after&&t.nextElementSibling===me)||(!after&&t.previousElementSibling===me))return;
+  _prFlip(()=>wrap.insertBefore(me,want));
+}
+function _prDragEnd(){
+  const wrap=document.getElementById('prWrap');_prDragId=null;
+  if(wrap)wrap.classList.remove('pr-sorting');document.querySelectorAll('.pr-card').forEach(c=>{c.classList.remove('pr-dragging');c.style.transform='';c.style.transition='';});
+  if(!_prDropped)renderPrinciplesPage();   // cancelled (Esc / dropped outside): restore saved order
+}
+function _prDrop(e){
+  e.preventDefault();if(_prDragId==null)return;_prDropped=true;
+  const ids=[...document.querySelectorAll('#prWrap .pr-card')].map(c=>c.dataset.id),byId=new Map(_prSorted().map(x=>[String(x.id),x]));
+  const list=ids.map(i=>byId.get(i)).filter(Boolean);if(list.length!==byId.size){renderPrinciplesPage();return;}
+  st.principles=list;const ch=_prRenumber(list);
   renderPrinciplesPage();ch.forEach(x=>_prPatch(x,{rank:x.rank}));
 }
 
@@ -104,7 +125,7 @@ function openPrincipleModal(id){
     <div class="pr-mh"><span>${p?'Edit principle':'New principle'}</span><button class="pr-x" tabindex="-1" onclick="closePrincipleModal()" title="Close (Esc)">✕</button></div>
     <div class="pr-mb">
       <div class="pr-fld"><div class="pr-lblrow"><label class="pr-lbl">Title</label>
-        <div class="pr-swatches" title="Select text, then pick a highlight color"><span class="pr-hint">Highlight</span>${PR_COLORS.map(c=>`<button class="pr-sw" tabindex="-1" style="background:${c[2]}" onmousedown="event.preventDefault()" onclick="prHighlight('${c[0]}')" title="${c[1]}"></button>`).join('')}<button class="pr-sw pr-sw-x" tabindex="-1" onmousedown="event.preventDefault()" onclick="prHighlight(null)" title="Remove highlight">✕</button></div></div>
+        <div class="pr-swatches" title="Select text, then pick a highlight color"><span class="pr-hint">Highlight</span>${PR_COLORS.map(c=>`<button class="pr-sw" tabindex="-1" style="background:${PR_DOT[c[0]]}" onmousedown="event.preventDefault()" onclick="prHighlight('${c[0]}')" title="${c[1]}"></button>`).join('')}<button class="pr-sw pr-sw-x" tabindex="-1" onmousedown="event.preventDefault()" onclick="prHighlight(null)" title="Remove highlight">✕</button></div></div>
         <div id="prTitle" class="pr-in pr-ed pr-ed-title" contenteditable="true" spellcheck="true" data-ph="What's the principle?">${_prToEditor(p?p.title:'')}</div></div>
       <div class="pr-fld"><label class="pr-lbl">Subtitle <span class="pr-hint">shown on cards</span></label>
         <div id="prSub" class="pr-in pr-ed pr-ed-sub" contenteditable="true" spellcheck="true" data-ph="A short one-line summary">${_prToEditor(p?p.subtitle||'':'')}</div></div>

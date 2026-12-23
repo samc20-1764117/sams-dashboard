@@ -2479,3 +2479,21 @@ body.dark .pr-card:hover,body.dark .pr-grid .pr-card:hover{background:rgba(255,2
 body.dark .pr-card.pr-focus{border-color:rgba(245,165,36,.5)}
 .pr-card .pr-notes{border-top-color:rgba(60,60,67,.1)}body.dark .pr-card .pr-notes{border-top-color:rgba(255,255,255,.08)}
 body.dark .pr-star:not(.on),body.dark .pr-edit{color:#a8a8b6;opacity:.85}.pr-star:not(.on),.pr-edit{color:#7c7068}
+
+/* ── card polish: hairline border, number matches title, star top-right, light highlights, live-sort drag ── */
+.pr-card{border-color:rgba(60,60,67,.07)}.pr-card:hover,.pr-grid .pr-card:hover{border-color:rgba(60,60,67,.12)}
+.pr-card.pr-focus{border-color:rgba(245,165,36,.4)}
+body.dark .pr-card{border-color:rgba(255,255,255,.06)}
+.pr-num{color:inherit;font-weight:inherit;margin-right:4px}
+.pr-card .pr-acts{position:absolute;top:10px;right:12px;opacity:1}
+.pr-card .pr-body{padding-right:40px}
+.pr-star{color:#c9c2bb}.pr-star:hover{color:#f5a524;background:rgba(245,165,36,.12)}.pr-star.on{color:#f5a524}
+body.dark .pr-star:not(.on){color:#6a6a7a}
+.pr-hl-y{background:#fdf6cd}.pr-hl-p{background:#fde4ee}.pr-hl-g{background:#dff4e6}.pr-hl-b{background:#dfedfc}.pr-hl-v{background:#ebe4fb}.pr-hl-o{background:#fee9d3}
+body.dark .pr-hl-y{background:rgba(253,230,100,.85)}body.dark .pr-hl-p{background:rgba(251,180,210,.85)}body.dark .pr-hl-g{background:rgba(170,230,190,.85)}body.dark .pr-hl-b{background:rgba(170,210,250,.85)}body.dark .pr-hl-v{background:rgba(205,190,245,.85)}body.dark .pr-hl-o{background:rgba(254,200,150,.85)}
+.pr-sw{border-color:rgba(0,0,0,.08)}
+/* sorting: grab cursor, lifted card follows pointer (browser ghost), its slot becomes a dashed placeholder, others glide */
+.pr-card[draggable="true"]{cursor:grab}.pr-sorting .pr-card{cursor:grabbing}
+.pr-card.pr-dragging{opacity:1;background:color-mix(in srgb,var(--accent) 7%,transparent)!important;border:1.5px dashed color-mix(in srgb,var(--accent) 55%,transparent)!important;box-shadow:none!important}
+.pr-card.pr-dragging>*{opacity:.0}
+.pr-sorting .pr-card:not(.pr-dragging):hover{transform:none;box-shadow:0 1px 2px rgba(0,0,0,.04)}
