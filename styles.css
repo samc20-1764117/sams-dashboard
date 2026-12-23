@@ -343,7 +343,7 @@ body.dark .menu-open:hover{background:rgba(40,40,46,.95)}
 .ov-topbar-date{font-size:13px;font-weight:700;color:var(--text)}
 .ov-topbar-dot{width:2.5px;height:2.5px;border-radius:50%;background:var(--text);opacity:0.25;flex-shrink:0}
 .ov-topbar-time{display:inline-flex;align-items:center;justify-content:center;padding:3px 11px;border-radius:20px;font-size:12px;font-weight:600;background:rgba(120,110,180,.03);border:1px solid rgba(120,110,180,.06);color:var(--muted)}
-.overview-cols{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,2.6fr);gap:14px;margin:0 auto;max-width:1600px;width:100%;height:calc(100vh - 156px)}
+.overview-cols{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,2.6fr);gap:14px;margin:0 auto;max-width:1600px;width:100%;height:calc(100vh - 84px)}
 @media(max-width:1280px){.row1-right-top{grid-template-columns:1fr 1fr;height:auto}}
 @media(max-width:900px){.main{margin-left:0;padding:12px 0 24px 0}#page-overview{padding:0 12px}.overview-cols{grid-template-columns:1fr;height:auto}}
 .main.full{margin-left:0}
@@ -2561,3 +2561,28 @@ body.dark .ov-dock{background:rgba(40,40,52,.55);border-color:rgba(255,255,255,.
 .tod-rem:hover{background:rgba(125,170,215,.2);box-shadow:0 0 0 1px rgba(125,170,215,.5),0 0 20px rgba(125,170,215,.5)}
 .tod-rem .ql-icon{opacity:1;color:#5b8fc9}.tod-rem svg{width:14px;height:14px}
 .tod-tb-body.tb-list-only .tod-list-row #todSideCol .tod-rem{margin-left:14px}
+
+/* dock v2: truly floating over the page, clear liquid-glass containers, small icons colored by meaning */
+.ov-dock{bottom:12px;gap:6px;padding:6px 8px;border-radius:20px;background:rgba(255,255,255,.2);backdrop-filter:blur(26px) saturate(1.7);-webkit-backdrop-filter:blur(26px) saturate(1.7);border:1px solid rgba(255,255,255,.55);box-shadow:0 8px 28px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.65),inset 0 -1px 0 rgba(255,255,255,.2)}
+body.dark .ov-dock{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.14);box-shadow:0 8px 28px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.12)}
+.dk{width:34px;height:34px;border-radius:11px;background:rgba(255,255,255,.34);border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 1px 3px rgba(0,0,0,.08);color:var(--c)}
+body.dark .dk{background:rgba(255,255,255,.08);border-color:rgba(255,255,255,.14);box-shadow:inset 0 1px 0 rgba(255,255,255,.12)}
+.dk .ql-icon{color:var(--c);opacity:1}.dk svg{width:17px;height:17px;stroke-width:1.9}
+.dk .ql-pic{display:none!important}.dk .ql-icon-fallback{display:block!important}
+.dk:hover{transform:translateY(-6px) scale(1.16);background:rgba(255,255,255,.5)}
+body.dark .dk:hover{background:rgba(255,255,255,.16)}
+@media(max-width:900px){.dk{width:32px;height:32px}}
+
+/* ── Sidebar v2: floating clear-glass panel, small glass icon chips colored by meaning (matches the dock) ── */
+.sidebar{left:10px;top:10px;bottom:10px;border-radius:22px;background:rgba(255,255,255,.28);backdrop-filter:blur(26px) saturate(1.7);-webkit-backdrop-filter:blur(26px) saturate(1.7);border:1px solid rgba(255,255,255,.55);box-shadow:0 8px 28px rgba(0,0,0,.1),inset 0 1px 0 rgba(255,255,255,.65)}
+.sidebar.closed{transform:translateX(-204px)}
+body.dark .sidebar{background:rgba(255,255,255,.06);border-color:rgba(255,255,255,.12);box-shadow:0 8px 28px rgba(0,0,0,.5),inset 0 1px 0 rgba(255,255,255,.1)}
+.sidebar .nav-item{--c:var(--muted);padding:4px 8px 4px 5px;gap:9px;font-size:12.5px;color:var(--text);border-radius:12px}
+.sidebar .nav-item:not(.nav-subitem) .nav-icon{width:26px;height:26px;padding:6px;border-radius:9px;background:rgba(255,255,255,.4);border:1px solid rgba(255,255,255,.55);box-shadow:inset 0 1px 0 rgba(255,255,255,.7);color:var(--c);box-sizing:border-box;transition:background .15s}
+body.dark .sidebar .nav-item:not(.nav-subitem) .nav-icon{background:rgba(255,255,255,.07);border-color:rgba(255,255,255,.13);box-shadow:none}
+.sidebar .nav-item:hover{background:rgba(255,255,255,.35)}body.dark .sidebar .nav-item:hover{background:rgba(255,255,255,.07)}
+.sidebar .nav-item.active{background:rgba(255,255,255,.55);color:var(--text);box-shadow:0 1px 4px rgba(0,0,0,.06),inset 0 1px 0 rgba(255,255,255,.7)}
+body.dark .sidebar .nav-item.active{background:rgba(255,255,255,.12);box-shadow:inset 0 1px 0 rgba(255,255,255,.1)}
+.sidebar .nav-item.active .nav-icon{background:rgba(255,255,255,.75)}body.dark .sidebar .nav-item.active .nav-icon{background:rgba(255,255,255,.16)}
+.sidebar .nav-subitem{font-size:12px;padding-left:8px}
+.sidebar [data-page="overview"]{--c:#d9774f}.sidebar .nav-group-toggle{--c:#4f8fe0}.sidebar [data-page="recipes"]{--c:#f08a1c}.sidebar [data-page="pups"]{--c:#d98a3d}.sidebar [data-page="cinema"]{--c:#e5484d}.sidebar [data-page="learn"]{--c:#12a594}.sidebar [data-page="principles"]{--c:#5b8fc9}.sidebar [data-page="ideas"]{--c:#d9a40f}.sidebar [data-page="finance"]{--c:#2fa766}.sidebar [data-page="habits"]{--c:#7b6cf0}.sidebar [data-page="guide"]{--c:#8a7f78}
