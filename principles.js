@@ -147,8 +147,6 @@ function openPrincipleModal(id){
     f.addEventListener('focus',()=>{_prLastField=f;});
     f.addEventListener('paste',e=>{e.preventDefault();let t=(e.clipboardData||window.clipboardData).getData('text/plain');if(f!==N)t=t.replace(/\s*\n\s*/g,' ');document.execCommand('insertText',false,t);});
   });
-  T.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.metaKey&&!e.ctrlKey){e.preventDefault();S.focus();}});
-  S.addEventListener('keydown',e=>{if(e.key==='Enter'&&!e.metaKey&&!e.ctrlKey){e.preventDefault();N.focus();}});
   const _txt=r=>{const d=document.createElement('div');d.appendChild(r.cloneContents());d.querySelectorAll('br').forEach(x=>x.replaceWith('\n'));d.querySelectorAll('div,p').forEach(x=>x.prepend('\n'));return d.textContent.replace(/\u00a0/g,' ');};
   const _line=()=>{const sl=getSelection();if(!sl.rangeCount||!N.contains(sl.anchorNode))return null;const r=document.createRange();r.selectNodeContents(N);r.setEnd(sl.anchorNode,sl.anchorOffset);const before=_txt(r).split('\n').pop();const r2=document.createRange();r2.selectNodeContents(N);r2.setStart(sl.anchorNode,sl.anchorOffset);const after=_txt(r2).split('\n')[0];return {before,after,sl};};
   N.addEventListener('keydown',e=>{
@@ -164,7 +162,7 @@ function openPrincipleModal(id){
   });
   el.addEventListener('keydown',e=>{
     if(e.key==='Escape'){e.preventDefault();e.stopPropagation();closePrincipleModal();}
-    else if((e.metaKey||e.ctrlKey)&&e.key==='Enter'){e.preventDefault();savePrinciple(p?p.id:null);}
+    else if(e.key==='Enter'&&(e.metaKey||e.ctrlKey||(!e.shiftKey&&e.target.id!=='prNotes'&&e.target.tagName!=='BUTTON'))){e.preventDefault();e.stopPropagation();savePrinciple(p?p.id:null);}   // Enter saves everywhere except Notes (newline) and buttons (activate); ⌘Enter saves everywhere
   });
   _prLastField=T;T.focus();
   const r=document.createRange();r.selectNodeContents(T);r.collapse(false);const sl=getSelection();sl.removeAllRanges();sl.addRange(r);
