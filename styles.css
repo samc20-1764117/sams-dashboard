@@ -2533,3 +2533,6 @@ body.dark .pr-card.pr-focus{border-color:rgba(245,165,36,.28);background:rgba(24
 /* hide the inner scrollbar so card edges line up exactly with the header edges (still scrolls) */
 #page-principles #principlesPageContent{scrollbar-width:none;-ms-overflow-style:none}
 #page-principles #principlesPageContent::-webkit-scrollbar{display:none}
+/* highlights inside secondary text keep that text's weight/size so rows don't jump (title keeps its bold) */
+.pr-sub .pr-hl,.pr-notes .pr-hl,.pr-tip-i .pr-sub .pr-hl{font-weight:inherit;font-size:inherit;line-height:inherit;color:inherit}
+body.dark .pr-sub .pr-hl,body.dark .pr-notes .pr-hl{color:#1c1917}
