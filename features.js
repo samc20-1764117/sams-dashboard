@@ -111,13 +111,14 @@ async function submitQA(){
   const imp=document.getElementById('qaImp')?.checked||false;
   const notes=document.getElementById('qaNotes')?.value.trim()||null;
   let ds=due;
-  if(!ds){if(qaCtx==='today')ds=d2s(getDayDate(dayOff));else if(qaCtx==='week')ds=d2s(getWkDates(wkOff)[0]);else if(qaCtx==='wkc')ds=qaDsTarget||null;else ds=null;}
+  const _dueCleared=!!document.getElementById('qaDue')&&!due;   // user cleared the date on purpose → unassigned
+  if(!ds&&!_dueCleared){if(qaCtx==='today')ds=d2s(getDayDate(dayOff));else if(qaCtx==='week')ds=d2s(getWkDates(wkOff)[0]);else if(qaCtx==='wkc')ds=qaDsTarget||null;else ds=null;}
   // Parse @time or @time-time range from name (e.g. @1:30pm, @2pm, @3:30-6pm, @3-5pm)
   const _timeRx=/@(\d{1,2})(?::(\d{2}))?\s*(am|pm)?\s*(?:-\s*(\d{1,2})(?::(\d{2}))?\s*(am|pm)?)?/i;
   const _tm=n.match(_timeRx);
   let _smAt=null,_durAt=null;
   if(_tm){const _endAp=(_tm[6]||'').toLowerCase();const _startAp=(_tm[3]||_tm[6]||'').toLowerCase();let h=parseInt(_tm[1]),mm=parseInt(_tm[2]||'0');if(_startAp==='pm'&&h!==12)h+=12;else if(_startAp==='am'&&h===12)h=0;else if(!_startAp&&h>=1&&h<=8)h+=12;_smAt=h*60+mm;if(_tm[4]){let eh=parseInt(_tm[4]),emm=parseInt(_tm[5]||'0');if(_endAp==='pm'&&eh!==12)eh+=12;else if(_endAp==='am'&&eh===12)eh=0;else if(!_endAp&&eh>=1&&eh<=8)eh+=12;const endSm=eh*60+emm;if(endSm>_smAt)_durAt=endSm-_smAt;}}
-  if(_smAt!==null&&!ds)ds=d2s(getDayDate(dayOff));
+  if(_smAt!==null&&!ds&&!_dueCleared)ds=d2s(getDayDate(dayOff));
   const taskName=n;
   const _adQA=(c)=>{const lc=(c||'').toLowerCase();if(lc==='social')return 180;if(lc==='work'||lc==='my work'||lc==='recurring')return 60;return 30;};
   const t={id:'l-'+Date.now(),name:taskName,category:cat,due_date:ds,done:false,important:imp,notes:notes||null};
