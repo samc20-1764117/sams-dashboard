@@ -2586,3 +2586,17 @@ body.dark .sidebar .nav-item.active{background:rgba(255,255,255,.12);box-shadow:
 .sidebar .nav-item.active .nav-icon{background:rgba(255,255,255,.75)}body.dark .sidebar .nav-item.active .nav-icon{background:rgba(255,255,255,.16)}
 .sidebar .nav-subitem{font-size:12px;padding-left:8px}
 .sidebar [data-page="overview"]{--c:#d9774f}.sidebar .nav-group-toggle{--c:#4f8fe0}.sidebar [data-page="recipes"]{--c:#f08a1c}.sidebar [data-page="pups"]{--c:#d98a3d}.sidebar [data-page="cinema"]{--c:#e5484d}.sidebar [data-page="learn"]{--c:#12a594}.sidebar [data-page="principles"]{--c:#5b8fc9}.sidebar [data-page="ideas"]{--c:#d9a40f}.sidebar [data-page="finance"]{--c:#2fa766}.sidebar [data-page="habits"]{--c:#7b6cf0}.sidebar [data-page="guide"]{--c:#8a7f78}
+
+/* ── Vertical dock in the top-right slot (replaces Quick Links); Shopping a bit wider; pup tiles live in Settings ── */
+.row1-right-top{grid-template-columns:1.1fr 1fr auto}
+.ov-dock{position:static;transform:none;left:auto;bottom:auto;flex-direction:column;justify-content:space-around;align-self:stretch;gap:4px;padding:8px 7px;border-radius:22px;z-index:auto;min-height:0}
+.ov-dock .dk{flex:0 1 34px;min-height:24px;width:34px;height:auto;aspect-ratio:1}
+.ov-dock .dk:hover{transform:translateX(-5px) scale(1.14)}
+.ov-dock .dk:hover::after{bottom:auto;left:auto;right:calc(100% + 12px);top:50%;transform:translateY(-50%) scale(.84)}
+@media(max-width:1280px){.row1-right-top{grid-template-columns:1fr 1fr}.ov-dock{grid-column:1/-1;flex-direction:row;justify-content:center;align-self:auto;gap:8px}.ov-dock .dk{flex:0 0 34px;height:34px}.ov-dock .dk:hover{transform:translateY(-5px) scale(1.14)}.ov-dock .dk:hover::after{right:auto;left:50%;top:auto;bottom:calc(100% + 12px);transform:translateX(-50%) scale(.84)}}
+@media(max-width:900px){#page-overview{padding-bottom:24px}}
+.tod-bottom-row{padding-left:11px}
+.settings-popup{max-height:calc(100vh - 24px);overflow-y:auto}
+.settings-popup #pupSkillsHighlight{display:flex;flex-direction:column;width:min(300px,78vw);margin:2px 0 4px!important;gap:6px}
+.pup-set:has(#pupSkillsHighlight[style*="display:none"]){display:none}
+#_pupSkillTip{z-index:10050!important}
