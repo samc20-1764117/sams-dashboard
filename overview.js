@@ -9944,3 +9944,11 @@ function saveBlock(){
   pushUndo(()=>{st.blocks=st.blocks.filter(b=>b.id!==blk.id);save();renderDayTB();sbDeleteBlock(blk.id);},'Added block');
 }
 
+
+// Double-click empty space in Weekly Reset / Shopping = add new (same as the + button)
+document.addEventListener('dblclick',e=>{
+  const card=e.target.closest&&e.target.closest('.row1-right-top > .card');if(!card)return;
+  if(e.target.closest('.ti,button,a,input,textarea,[contenteditable],.ch,.ch-prog,.wr-float-pill,.delbtn'))return;
+  if(card.querySelector('#recList')){e.preventDefault();openWrRuleAddModal();}
+  else if(card.querySelector('#shopOv')){e.preventDefault();openQA('shop',card.querySelector('.ch .btn-plus:last-of-type')||card);}
+});
