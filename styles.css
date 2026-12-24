@@ -2693,7 +2693,7 @@ a.wr-lbl-btn{padding:2px 0 2px 2px!important}
 
 /* "+" buttons: no circle — just the symbol (10px, matches the arrows/text), slightly rounded ends, dead-center; ::after stays the hit-area halo */
 .btn-plus:not(:has(svg)){font-size:0!important;position:relative;background:none!important;border-color:transparent!important;box-shadow:none!important;color:var(--muted)}
-.btn-plus:not(:has(svg))::before{content:'';position:absolute;inset:0;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M1.5 5h7M5 1.5v7'/%3E%3C/svg%3E") center/8.5px 8.5px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='black' stroke-width='1.3' stroke-linecap='round'%3E%3Cpath d='M1.5 5h7M5 1.5v7'/%3E%3C/svg%3E") center/8.5px 8.5px no-repeat}
+.btn-plus:not(:has(svg))::before{content:'';position:absolute;inset:0;background:currentColor;-webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='black' stroke-width='1' stroke-linecap='round'%3E%3Cpath d='M1.5 5h7M5 1.5v7'/%3E%3C/svg%3E") center/8.5px 8.5px no-repeat;mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 10 10' fill='none' stroke='black' stroke-width='1' stroke-linecap='round'%3E%3Cpath d='M1.5 5h7M5 1.5v7'/%3E%3C/svg%3E") center/8.5px 8.5px no-repeat}
 .btn-plus:not(:has(svg)):hover{color:var(--text)!important;background:rgba(140,123,110,.12)!important}
 
 /* Reset label = exactly the same type as Month / This Week (the wrapper span was bold) */
