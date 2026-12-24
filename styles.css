@@ -2604,3 +2604,11 @@ body.dark .sidebar .nav-item.active{background:rgba(255,255,255,.12);box-shadow:
 /* Weekly Reset card is centered under the page title: width = 28.4% of the page content − 18px = 44.24% of this column − 14px (left col 1.45fr / right 2.6fr, 14px gaps) */
 .row1-right-top{grid-template-columns:calc(44.24% - 14px) 1fr auto}
 @media(max-width:1280px){.row1-right-top{grid-template-columns:1fr 1fr}}
+
+/* dock: round glass circles; icons idle-neutral, turn their own color on hover (with the lift animation) */
+.ov-dock .dk{--idle:#8c8279;border-radius:50%;transition:transform .18s cubic-bezier(.3,.8,.3,1),background .18s,border-color .18s,box-shadow .18s}
+body.dark .ov-dock .dk{--idle:#a3a3b2}
+.ov-dock .dk,.ov-dock .dk .ql-icon{color:var(--idle);transition:color .18s}
+.ov-dock .dk:hover,.ov-dock .dk:hover .ql-icon{color:var(--c)}
+.ov-dock .dk:hover{background:color-mix(in srgb,var(--c) 16%,rgba(255,255,255,.55));border-color:color-mix(in srgb,var(--c) 45%,rgba(255,255,255,.5));box-shadow:0 4px 12px color-mix(in srgb,var(--c) 30%,transparent),inset 0 1px 0 rgba(255,255,255,.7)}
+body.dark .ov-dock .dk:hover{background:color-mix(in srgb,var(--c) 22%,rgba(255,255,255,.06))}
