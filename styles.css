@@ -2620,8 +2620,6 @@ body.dark .ov-dock .dk:hover{background:color-mix(in srgb,var(--c) 22%,rgba(255,
 @media(max-width:1280px){.row1-right-top{grid-template-columns:1fr 1fr}}
 @media(max-width:900px){.overview-cols{grid-template-columns:1fr}}
 /* Overview: every card header title uses the same type — 12px / 700 / primary text color */
-#page-overview .ct,#page-overview .ch-prog .ct,#page-overview .wkc-lbl,#page-overview #wrRecWkLbl,#page-overview #ovTitle{font-size:12px!important;font-weight:700!important;color:var(--text)!important;letter-spacing:-.1px}
-#page-overview .ch .btn-ghost,#page-overview .ch-prog .btn-ghost,#page-overview .wkc-nav .btn-ghost,#page-overview .tod-tb-header .btn-ghost{font-size:11px}
 /* unassigned count: calm slate-violet instead of the red-ish accent */
 .wk-un-corner{background:#5f6fae;border-color:rgba(255,255,255,.35)}
 
@@ -2636,17 +2634,13 @@ body.dark .ov-dock .dk:hover{background:color-mix(in srgb,var(--c) 22%,rgba(255,
 @media(max-width:1280px){.row1-right-top{grid-template-columns:1fr 1fr}}
 @media(max-width:900px){.overview-cols{grid-template-columns:1fr}}
 /* headers: titles 11px/700 primary text; header buttons 11px/500 muted — same size everywhere, hierarchy by weight/color only */
-#page-overview .ct,#page-overview .ch-prog .ct,#page-overview .wkc-lbl,#page-overview #wrRecWkLbl,#page-overview #ovTitle{font-size:11px!important;font-weight:700!important;color:var(--text)!important}
-#page-overview .ch .btn-ghost,#page-overview .ch-prog .btn-ghost,#page-overview .wkc-nav .btn-ghost,#page-overview .tod-tb-header .btn-ghost{font-size:11px;font-weight:500}
 /* warm grey (matches --muted) */
 .wk-un-corner{background:#7d6d62;border-color:rgba(255,255,255,.3)}
 .tod-rem,#prQL{background:rgba(140,123,110,.1);box-shadow:0 0 0 1px rgba(140,123,110,.26),0 0 12px rgba(140,123,110,.2)}
 .tod-rem:hover,#prQL:hover{background:rgba(140,123,110,.16);box-shadow:0 0 0 1px rgba(140,123,110,.4),0 0 16px rgba(140,123,110,.3)}
 .tod-rem .ql-icon{color:var(--muted)}
-#page-overview #wrRecWkLbl .wr-lbl-btn{font-size:11px!important;font-weight:700!important;color:var(--text)!important}
 
 /* header pattern everywhere = Today's: controls left · centered 11px/700 title · controls right */
-#page-overview .ct,#page-overview .wkc-lbl,#page-overview #wrRecWkLbl,#page-overview #ovTitle,#page-overview #wrRecWkLbl .wr-lbl-btn{letter-spacing:-.1px}
 .row1-right-top .ch{position:relative}
 .row1-right-top .ch .ct{position:absolute;left:50%;transform:translateX(-50%);flex:none;white-space:nowrap}
 .row1-right-top .ch .btn-plus:first-of-type{margin-left:auto}
@@ -2656,4 +2650,10 @@ body.dark .ov-dock .dk:hover{background:color-mix(in srgb,var(--c) 22%,rgba(255,
 .ov-dock .dk svg *{stroke-width:inherit}
 
 /* header titles = the original Today date size: 12px / 700 (Today, Reset, Shopping, week range) */
-#page-overview .ct,#page-overview .ch-prog .ct,#page-overview .wkc-lbl,#page-overview #wrRecWkLbl,#page-overview #wrRecWkLbl .wr-lbl-btn,#page-overview #ovTitle{font-size:12px!important;font-weight:700!important}
+
+
+/* ONE header type system for Overview cards (Today · Weekly Reset · Shopping · Week) — single source of truth */
+#page-overview{--ov-h-fs:12px}
+#page-overview #ovTitle,#page-overview .row1-right-top .ch .ct,#page-overview .wkc-lbl,#page-overview #wrRecWkLbl a.wr-lbl-btn{font-family:inherit!important;font-size:var(--ov-h-fs)!important;font-weight:700!important;line-height:16px!important;letter-spacing:-.1px!important;color:var(--text)!important;text-transform:none!important;padding:0!important;margin:0;background:none!important;border:0!important;box-shadow:none!important;height:auto}
+#page-overview #wrRecWkLbl{font-size:var(--ov-h-fs)!important;line-height:16px}
+#page-overview .tod-tb-header .btn-ghost,#page-overview .ch-prog .btn-ghost,#page-overview .wkc-nav .btn-ghost{font-size:11px;font-weight:500;line-height:16px}
