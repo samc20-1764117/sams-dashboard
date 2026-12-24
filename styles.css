@@ -2437,9 +2437,6 @@ body.dark .pr-row{border-top-color:rgba(255,255,255,.08)}
 
 /* ── Overview × Apple HIG pass (2026-12-23) — see rules/ui-best-practices.md "Apple HIG sources" ── */
 /* 1 Type floor: HIG min text 10pt macOS / 11pt iOS; widgets ≥11pt. Card titles 10→11, pills & progress stats 9→10 */
-#page-overview .ct{font-size:11px}
-#page-overview .ch-prog .ct,#page-overview .ch-prog-stat{font-size:10px}
-#page-overview .ch-prog-stat .pct{font-size:11px}
 #page-overview .cpill{font-size:10px}
 /* 2 Concentric corners: inner radius = outer radius − padding. Card r=16, rows inset 6px → rows r=10 (was 7) */
 #page-overview .ti{border-radius:10px}
@@ -2619,44 +2616,28 @@ body.dark .ov-dock .dk:hover{background:color-mix(in srgb,var(--c) 22%,rgba(255,
 .row1-right-top{grid-template-columns:calc(52.72% - 14px) 1fr auto}
 @media(max-width:1280px){.row1-right-top{grid-template-columns:1fr 1fr}}
 @media(max-width:900px){.overview-cols{grid-template-columns:1fr}}
-/* Overview: every card header title uses the same type — 12px / 700 / primary text color */
 /* unassigned count: calm slate-violet instead of the red-ish accent */
 .wk-un-corner{background:#5f6fae;border-color:rgba(255,255,255,.35)}
 
-/* "+" buttons: draw the plus geometrically (text "+" glyphs sit low/off-center next to labels); ::after stays the hit-area halo */
-.btn-plus:not(:has(svg)){font-size:0;position:relative;align-self:center}
-.btn-plus:not(:has(svg))::before{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(currentColor,currentColor) center/8px 1.5px no-repeat,linear-gradient(currentColor,currentColor) center/1.5px 8px no-repeat}
-.ch,.ch-prog,.wkc-nav,.tod-tb-header{align-items:center}
 
 /* round 3 tweaks: Weekly Reset a bit narrower (still centered), smaller consistent headers, warm-grey instead of blue */
 .overview-cols{grid-template-columns:minmax(0,1.38fr) minmax(0,2.67fr)}
 .row1-right-top{grid-template-columns:calc(48.26% - 14px) 1fr auto}
 @media(max-width:1280px){.row1-right-top{grid-template-columns:1fr 1fr}}
 @media(max-width:900px){.overview-cols{grid-template-columns:1fr}}
-/* headers: titles 11px/700 primary text; header buttons 11px/500 muted — same size everywhere, hierarchy by weight/color only */
 /* warm grey (matches --muted) */
 .wk-un-corner{background:#7d6d62;border-color:rgba(255,255,255,.3)}
 .tod-rem,#prQL{background:rgba(140,123,110,.1);box-shadow:0 0 0 1px rgba(140,123,110,.26),0 0 12px rgba(140,123,110,.2)}
 .tod-rem:hover,#prQL:hover{background:rgba(140,123,110,.16);box-shadow:0 0 0 1px rgba(140,123,110,.4),0 0 16px rgba(140,123,110,.3)}
 .tod-rem .ql-icon{color:var(--muted)}
 
-/* header pattern everywhere = Today's: controls left · centered 11px/700 title · controls right */
-.row1-right-top .ch{position:relative}
-.row1-right-top .ch .ct{position:absolute;left:50%;transform:translateX(-50%);flex:none;white-space:nowrap}
-.row1-right-top .ch .btn-plus:first-of-type{margin-left:auto}
 
 /* dock icons: one size, one stroke, full opacity (Pups fallback svg was 55%, Principles used 2px) */
 .ov-dock .dk svg{width:18px;height:18px;stroke-width:1.6;opacity:1!important}
 .ov-dock .dk svg *{stroke-width:inherit}
 
-/* header titles = the original Today date size: 12px / 700 (Today, Reset, Shopping, week range) */
 
 
-/* ONE header type system for Overview cards (Today · Weekly Reset · Shopping · Week) — single source of truth */
-#page-overview{--ov-h-fs:12px}
-#page-overview #ovTitle,#page-overview .row1-right-top .ch .ct,#page-overview .wkc-lbl,#page-overview #wrRecWkLbl a.wr-lbl-btn{font-family:inherit!important;font-size:var(--ov-h-fs)!important;font-weight:700!important;line-height:16px!important;letter-spacing:-.1px!important;color:var(--text)!important;text-transform:none!important;padding:0!important;margin:0;background:none!important;border:0!important;box-shadow:none!important;height:auto}
-#page-overview #wrRecWkLbl{font-size:var(--ov-h-fs)!important;line-height:16px}
-#page-overview .tod-tb-header .btn-ghost,#page-overview .ch-prog .btn-ghost,#page-overview .wkc-nav .btn-ghost{font-size:11px;font-weight:500;line-height:16px}
 /* Overview reminder carousel — soft warm-grey strip under the Today list */
 .pr-car{display:flex;align-items:center;gap:4px;margin:6px 12px 8px;padding:6px 4px;border-radius:12px;background:rgba(140,123,110,.09);flex-shrink:0;min-height:44px}
 .pr-car-txt{flex:1;min-width:0;text-align:center;cursor:pointer;overflow:hidden;line-height:1.35}
@@ -2669,9 +2650,6 @@ body.dark .ov-dock .dk:hover{background:color-mix(in srgb,var(--c) 22%,rgba(255,
 @keyframes prSlL{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
 @keyframes prSlR{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
 body.dark .pr-car{background:rgba(255,255,255,.06)}
-/* smaller header titles everywhere on Overview */
-#page-overview{--ov-h-fs:11px}
-#page-overview .tod-tb-header .btn-ghost,#page-overview .ch-prog .btn-ghost,#page-overview .wkc-nav .btn-ghost{font-size:10px}
 
 .pr-car-show{display:none!important}
 body.pr-car-off .pr-car-show{display:inline-flex!important;align-items:center}
