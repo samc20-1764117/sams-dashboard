@@ -320,9 +320,9 @@ function _prCarRender(dir){
   document.body.classList.toggle('pr-car-off',_prCarHid&&f.length>0);
   if(!f.length||_prCarHid){box.style.display='none';clearInterval(_prCarT);return;}
   box.style.display='';
-  if(_prCarI<0)_prCarI=Math.floor(Date.now()/86400000)%f.length;
+  if(_prCarI<0){let sid='';try{sid=localStorage._prCarId||'';}catch(e){}const k=f.findIndex(x=>String(x.id)===sid);_prCarI=k>=0?k:Math.floor(Date.now()/86400000)%f.length;}
   _prCarI=((_prCarI%f.length)+f.length)%f.length;
-  const p=f[_prCarI];
+  const p=f[_prCarI];try{localStorage._prCarId=String(p.id);}catch(e){}
   txt.innerHTML=`<div class="pr-title">${_prHl(p.title)}</div>${p.subtitle?`<div class="pr-sub">${_prHl(p.subtitle)}</div>`:''}`;
   txt.dataset.id=p.id;
   box.classList.toggle('single',f.length<2);
