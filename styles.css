@@ -2684,3 +2684,9 @@ body.dark #prCar{background:rgba(52,52,66,.88)}
 body.dark .wk-un-corner{background:rgba(60,60,74,.85)!important;color:#e8a65c!important;border-color:rgba(232,166,92,.3)!important}
 .wk-un-corner{color:var(--muted)!important;border-color:rgba(140,123,110,.22)!important}
 body.dark .wk-un-corner{color:#a3a3b2!important;border-color:rgba(255,255,255,.14)!important}
+
+/* header alignment: same 12px outer inset on every Overview card header; Shopping title lines up with the text/icon column of its neighbors; "+" sits snug to Reset */
+.row1-right-top .ch,.row1-right-top .ch-prog{padding-left:12px;padding-right:12px}
+.row1-right-top .ch .ct{padding-left:6px}
+a.wr-lbl-btn{padding:2px 0 2px 2px!important}
+#wrRecWkLbl + .btn-plus{margin-left:-2px}
