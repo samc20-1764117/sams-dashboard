@@ -311,11 +311,14 @@ document.addEventListener('keydown',e=>{
 
 // ── Overview carousel: starred principles, one at a time, ‹ › to browse; auto-advances; hover = notes ──
 let _prCarI=-1,_prCarT=null,_prCarPaused=false;
+let _prCarHid=(()=>{try{return localStorage._prCarHidden==='1';}catch(e){return false;}})();
+function _prCarSetHidden(b){_prCarHid=!!b;try{localStorage._prCarHidden=b?'1':'';}catch(e){}_prHideTip(1);_prCarRender();}
 function _prCarList(){return _prSorted().filter(p=>p.focus);}
 function _prCarRender(dir){
   const box=document.getElementById('prCar'),txt=document.getElementById('prCarTxt');if(!box||!txt)return;
   const f=_prCarList();
-  if(!f.length){box.style.display='none';return;}
+  document.body.classList.toggle('pr-car-off',_prCarHid&&f.length>0);
+  if(!f.length||_prCarHid){box.style.display='none';clearInterval(_prCarT);return;}
   box.style.display='';
   if(_prCarI<0)_prCarI=Math.floor(Date.now()/86400000)%f.length;
   _prCarI=((_prCarI%f.length)+f.length)%f.length;

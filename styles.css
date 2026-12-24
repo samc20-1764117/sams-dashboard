@@ -2672,3 +2672,9 @@ body.dark .pr-car{background:rgba(255,255,255,.06)}
 /* smaller header titles everywhere on Overview */
 #page-overview{--ov-h-fs:11px}
 #page-overview .tod-tb-header .btn-ghost,#page-overview .ch-prog .btn-ghost,#page-overview .wkc-nav .btn-ghost{font-size:10px}
+
+.pr-car-show{display:none!important}
+body.pr-car-off .pr-car-show{display:inline-flex!important;align-items:center}
+.pr-car-x{font-size:11px;width:22px}
+.tod-bottom-controls .pr-car-show{padding:4px 6px}
+.tb-sum .si{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
