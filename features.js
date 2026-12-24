@@ -9515,3 +9515,12 @@ async function _salDel(id,btn){
   const r=await sbReq('DELETE','salary_history',null,`?id=eq.${id}`);
   if(r!==null){_salRows=_salRows.filter(x=>x.id!==id);_salPopRender();const c=document.getElementById('salCard');if(c)c.innerHTML=_salCardInner();}
 }
+
+// ⌘N / Ctrl+N = new task (same as plain N). Principles/Cinema have their own handlers. (Browsers may reserve ⌘N for a new window — works in the PWA/app.)
+document.addEventListener('keydown',e=>{
+  if(!(e.metaKey||e.ctrlKey)||e.shiftKey||e.altKey||(e.key!=='n'&&e.key!=='N'))return;
+  if(activePg==='cinema'||activePg==='principles')return;
+  if(document.querySelector('.overlay.open,.modal-overlay.open'))return;
+  const _vp=document.getElementById('vidOvPanel');if(_vp&&_vp.style.display==='block')return;
+  e.preventDefault();openQA('today',null,d2s(getDayDate(dayOff)));
+},true);
