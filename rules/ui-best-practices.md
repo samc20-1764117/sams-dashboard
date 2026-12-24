@@ -54,3 +54,20 @@ Researched 2026-12-23; only claims actually seen in the cited pages. Re-check th
 ### Applied so far
 - Overview (`#page-overview` scoped, 2026-12-23): card titles 11px, pills 10px, progress stats 10px; row radius 10 (concentric to card r16 − 6px inset); invisible 5px hit halo on `.btn-xs`/`.btn-plus`.
 - Principles page + edit modal (2026-12-23): all text ≥11px, 12px card rhythm, 16/20px card padding, ≥30px hit targets (✕ ★ ✎), swatch halo, divider between subtitle and notes in list view, modal = header/body/footer structure.
+
+## Clean & sleek checklist (researched 2026-12-23 — every new/restyled UI must pass)
+1. **Hierarchy from layout, not decoration.** Group with whitespace/spacing first; add a divider or tint only if grouping still reads unclear. Never border AND shadow AND fill the same element — pick hairline border OR soft shadow. (Apple WWDC25 "Get to know the new design system" — hierarchy via layout/grouping, not extra backgrounds/borders; scroll-edge effects replace hard dividers.)
+2. **Simple ≠ hidden.** Include only what's necessary and keep important things close, but don't hide controls just to look minimal; removing status info costs usability. (HIG Design principles; WWDC17 Essential Design Principles; WWDC26 Principles of great design.)
+3. **One accent, color with meaning.** Color sparingly: symbols/text get color, not the backgrounds of many controls. Idle UI neutral; color appears for meaning/state (hover, active, status). (HIG Color / Liquid Glass.)
+4. **Contrast ≥4.5:1 (aim 7:1 for small text), checked in BOTH light and dark.** Use semantic tokens (`--text`, `--muted`), never reuse a border/separator color as text. (HIG Color, Accessibility.)
+5. **Motion has a job.** Brief, subtle, never the only signal, never blocks the next action; skip motion on very frequent interactions; ambient motion minimal. (HIG Motion.) Our budget: ≤0.2s ease-out for hover/lift/reorder; no looping/idle animation.
+6. **Content layer solid & quiet; controls float.** Glass/blur only on controls & navigation (dock, sidebar, tooltips); cards/content stay near-solid. Never glass on glass. (HIG Materials.)
+7. **Concentric radii** — inner radius = outer radius − padding; one radius scale (card 16, control 10–12, chip 999). (WWDC25 356/219.)
+8. **Spacing scale** — use 4/8/12/16/20/24 only; same padding for same component everywhere. (8-pt grid is a common convention — not sourced from Apple here.)
+9. **Type scale** — min 11px UI text (10px absolute floor for tertiary labels), 3 sizes per component max (title / secondary / meta), regular→bold weights only. (HIG Typography/Accessibility.)
+10. **Fewer words.** Every label earns its place; icon + tooltip beats long text. (HIG Writing.)
+11. **Details on demand.** Progressive disclosure: summary visible, detail on hover/click (cards→notes, tooltips). (HIG Layout.)
+12. **Test before saying done:** screenshot light + dark; keyboard path works; hit targets ≥28px.
+
+### Sources
+HIG: [Design principles](https://developer.apple.com/design/human-interface-guidelines/design-principles) · [Color](https://developer.apple.com/design/human-interface-guidelines/color) · [Dark Mode](https://developer.apple.com/design/human-interface-guidelines/dark-mode) · [Motion](https://developer.apple.com/design/human-interface-guidelines/motion) · [Materials](https://developer.apple.com/design/human-interface-guidelines/materials) · [Layout](https://developer.apple.com/design/human-interface-guidelines/layout) · [Writing](https://developer.apple.com/design/human-interface-guidelines/writing). WWDC: [25/356](https://developer.apple.com/videos/play/wwdc2025/356/) · [25/219](https://developer.apple.com/videos/play/wwdc2025/219/) · [17/802](https://developer.apple.com/videos/play/wwdc2017/802/) · [26/250](https://developer.apple.com/videos/play/wwdc2026/250/). Non-Apple (opinion, lower weight): [Adobe XD minimalism](https://blog.adobe.com/en/publish/2016/11/30/xd-essentials-the-art-of-minimalism-in-app-design), [Appian avoiding clutter](https://docs.appian.com/suite/help/22.3/sail/ux-avoiding-clutter.html).
