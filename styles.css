@@ -2654,3 +2654,6 @@ body.dark .ov-dock .dk:hover{background:color-mix(in srgb,var(--c) 22%,rgba(255,
 /* dock icons: one size, one stroke, full opacity (Pups fallback svg was 55%, Principles used 2px) */
 .ov-dock .dk svg{width:18px;height:18px;stroke-width:1.6;opacity:1!important}
 .ov-dock .dk svg *{stroke-width:inherit}
+
+/* header titles = the original Today date size: 12px / 700 (Today, Reset, Shopping, week range) */
+#page-overview .ct,#page-overview .ch-prog .ct,#page-overview .wkc-lbl,#page-overview #wrRecWkLbl,#page-overview #wrRecWkLbl .wr-lbl-btn,#page-overview #ovTitle{font-size:12px!important;font-weight:700!important}
