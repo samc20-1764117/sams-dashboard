@@ -2680,3 +2680,7 @@ body.dark #prCar{background:rgba(52,52,66,.88)}
 #prCar .pr-car-txt .pr-sub{white-space:normal;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;text-overflow:clip}
 #prCar .pr-car-nav{width:18px;margin:0}
 #prCar .pr-car-nav:first-child{margin-left:0}
+
+/* unassigned count: light glass chip, colored number */
+.wk-un-corner{background:rgba(255,255,255,.82)!important;color:#c07a2c!important;border:1px solid rgba(192,122,44,.22)!important;box-shadow:0 1px 6px rgba(0,0,0,.07)!important;font-weight:700}
+body.dark .wk-un-corner{background:rgba(60,60,74,.85)!important;color:#e8a65c!important;border-color:rgba(232,166,92,.3)!important}
