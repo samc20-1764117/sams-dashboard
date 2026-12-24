@@ -2600,3 +2600,7 @@ body.dark .sidebar .nav-item.active{background:rgba(255,255,255,.12);box-shadow:
 .settings-popup #pupSkillsHighlight{display:flex;flex-direction:column;width:min(300px,78vw);margin:2px 0 4px!important;gap:6px}
 .pup-set:has(#pupSkillsHighlight[style*="display:none"]){display:none}
 #_pupSkillTip{z-index:10050!important}
+
+/* Weekly Reset card is centered under the page title: width = 28.4% of the page content − 18px = 44.24% of this column − 14px (left col 1.45fr / right 2.6fr, 14px gaps) */
+.row1-right-top{grid-template-columns:calc(44.24% - 14px) 1fr auto}
+@media(max-width:1280px){.row1-right-top{grid-template-columns:1fr 1fr}}
