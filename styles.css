@@ -2698,3 +2698,6 @@ a.wr-lbl-btn{padding:2px 0 2px 2px!important}
 /* Reset label = exactly the same type as Month / This Week (the wrapper span was bold) */
 #wrRecWkLbl{font-weight:600!important;font-size:10px!important;color:var(--muted)!important;letter-spacing:0!important}
 a.wr-lbl-btn{font-weight:600!important;font-size:10px!important;color:var(--muted)!important;letter-spacing:0!important;line-height:normal!important}
+
+/* Shopping rows: store label (and hover ✕) right edge lines up with the header "+" (13px from card edge), mirroring the checkbox's left inset */
+#shopOv .ti > .cpill,#shopOv .ti > .delbtn{right:6px!important}
