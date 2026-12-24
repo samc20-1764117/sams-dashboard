@@ -2656,3 +2656,15 @@ body.pr-car-off .pr-car-show{display:inline-flex!important;align-items:center}
 .pr-car-x{font-size:11px;width:22px}
 .tod-bottom-controls .pr-car-show{padding:4px 6px}
 .tb-sum .si{white-space:nowrap;min-width:0;overflow:hidden;text-overflow:ellipsis}
+
+/* reminder carousel v2: floats above the Videos/Timeblock buttons (bottom of Today card), X appears top-right on hover */
+.tod-tb-body{position:static}
+.card:has(>#prCar){position:relative}
+#prCar{position:absolute;left:12px;right:12px;bottom:36px;z-index:6;margin:0;padding:9px 8px 9px 12px;min-height:0;border-radius:12px;background:rgba(244,240,236,.92);-webkit-backdrop-filter:blur(8px);backdrop-filter:blur(8px);box-shadow:0 0 0 1px rgba(140,123,110,.14);gap:2px}
+body.dark #prCar{background:rgba(40,40,52,.92)}
+#prCar .pr-car-txt{text-align:left;padding-right:2px}
+#prCar .pr-car-nav{height:26px;width:20px;font-size:16px}
+#prCar .pr-car-x{position:absolute;top:-7px;right:-7px;width:20px;height:20px;border-radius:50%;background:#fff;box-shadow:0 1px 4px rgba(0,0,0,.18);font-size:10px;opacity:0;pointer-events:none;transition:opacity .15s}
+body.dark #prCar .pr-car-x{background:#3a3a48;color:#ddd}
+#prCar:hover .pr-car-x{opacity:1;pointer-events:auto}
+#prCar .pr-car-x:hover{opacity:1;background:#fff;color:#c0392b}
