@@ -2694,3 +2694,7 @@ a.wr-lbl-btn{padding:2px 0 2px 2px!important}
 /* "+" buttons: the text glyph sits low inside its circle — draw the plus with gradients so it is dead-center (::after stays the hit-area halo) */
 .btn-plus:not(:has(svg)){font-size:0!important;position:relative}
 .btn-plus:not(:has(svg))::before{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(currentColor,currentColor) center/6px 1.25px no-repeat,linear-gradient(currentColor,currentColor) center/1.25px 6px no-repeat}
+
+/* Reset label = exactly the same type as Month / This Week (the wrapper span was bold) */
+#wrRecWkLbl{font-weight:600!important;font-size:10px!important;color:var(--muted)!important;letter-spacing:0!important}
+a.wr-lbl-btn{font-weight:600!important;font-size:10px!important;color:var(--muted)!important;letter-spacing:0!important;line-height:normal!important}
