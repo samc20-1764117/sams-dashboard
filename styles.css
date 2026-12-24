@@ -2629,3 +2629,18 @@ body.dark .ov-dock .dk:hover{background:color-mix(in srgb,var(--c) 22%,rgba(255,
 .btn-plus:not(:has(svg)){font-size:0;position:relative;align-self:center}
 .btn-plus:not(:has(svg))::before{content:'';position:absolute;inset:0;border-radius:inherit;background:linear-gradient(currentColor,currentColor) center/8px 1.5px no-repeat,linear-gradient(currentColor,currentColor) center/1.5px 8px no-repeat}
 .ch,.ch-prog,.wkc-nav,.tod-tb-header{align-items:center}
+
+/* round 3 tweaks: Weekly Reset a bit narrower (still centered), smaller consistent headers, warm-grey instead of blue */
+.overview-cols{grid-template-columns:minmax(0,1.38fr) minmax(0,2.67fr)}
+.row1-right-top{grid-template-columns:calc(48.26% - 14px) 1fr auto}
+@media(max-width:1280px){.row1-right-top{grid-template-columns:1fr 1fr}}
+@media(max-width:900px){.overview-cols{grid-template-columns:1fr}}
+/* headers: titles 11px/700 primary text; header buttons 11px/500 muted — same size everywhere, hierarchy by weight/color only */
+#page-overview .ct,#page-overview .ch-prog .ct,#page-overview .wkc-lbl,#page-overview #wrRecWkLbl,#page-overview #ovTitle{font-size:11px!important;font-weight:700!important;color:var(--text)!important}
+#page-overview .ch .btn-ghost,#page-overview .ch-prog .btn-ghost,#page-overview .wkc-nav .btn-ghost,#page-overview .tod-tb-header .btn-ghost{font-size:11px;font-weight:500}
+/* warm grey (matches --muted) */
+.wk-un-corner{background:#7d6d62;border-color:rgba(255,255,255,.3)}
+.tod-rem,#prQL{background:rgba(140,123,110,.1);box-shadow:0 0 0 1px rgba(140,123,110,.26),0 0 12px rgba(140,123,110,.2)}
+.tod-rem:hover,#prQL:hover{background:rgba(140,123,110,.16);box-shadow:0 0 0 1px rgba(140,123,110,.4),0 0 16px rgba(140,123,110,.3)}
+.tod-rem .ql-icon{color:var(--muted)}
+#page-overview #wrRecWkLbl .wr-lbl-btn{font-size:11px!important;font-weight:700!important;color:var(--text)!important}
