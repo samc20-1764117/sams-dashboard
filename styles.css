@@ -2712,3 +2712,8 @@ a.wr-lbl-btn{font-weight:600!important;font-size:10px!important;color:var(--mute
 .ov-dock .dk{--dkS:clamp(20px,calc((100cqh - 16px - 20px)/6),34px);width:var(--dkS)!important;height:var(--dkS)!important;min-height:0!important;flex:0 0 auto!important;aspect-ratio:1;border-radius:50%}
 .ov-dock .dk svg{width:calc(var(--dkS)*.53);height:calc(var(--dkS)*.53)}
 @media(max-width:1280px){.ov-dock{container-type:normal;width:auto}.ov-dock .dk{--dkS:34px}}
+
+/* dock v3: tighter padding/gaps so circles can be bigger (≈33px on a 225px-tall row), still perfectly round */
+.ov-dock{padding:6px 7px!important;gap:3px!important}
+.ov-dock .dk{--dkS:clamp(22px,calc((100cqh - 15px)/6),36px)}
+@media(max-width:1280px){.ov-dock{padding:6px 10px!important;gap:8px!important}.ov-dock .dk{--dkS:34px}}
