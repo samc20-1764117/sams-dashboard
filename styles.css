@@ -2644,3 +2644,9 @@ body.dark .ov-dock .dk:hover{background:color-mix(in srgb,var(--c) 22%,rgba(255,
 .tod-rem:hover,#prQL:hover{background:rgba(140,123,110,.16);box-shadow:0 0 0 1px rgba(140,123,110,.4),0 0 16px rgba(140,123,110,.3)}
 .tod-rem .ql-icon{color:var(--muted)}
 #page-overview #wrRecWkLbl .wr-lbl-btn{font-size:11px!important;font-weight:700!important;color:var(--text)!important}
+
+/* header pattern everywhere = Today's: controls left · centered 11px/700 title · controls right */
+#page-overview .ct,#page-overview .wkc-lbl,#page-overview #wrRecWkLbl,#page-overview #ovTitle,#page-overview #wrRecWkLbl .wr-lbl-btn{letter-spacing:-.1px}
+.row1-right-top .ch{position:relative}
+.row1-right-top .ch .ct{position:absolute;left:50%;transform:translateX(-50%);flex:none;white-space:nowrap}
+.row1-right-top .ch .btn-plus:first-of-type{margin-left:auto}
