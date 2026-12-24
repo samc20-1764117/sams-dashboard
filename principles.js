@@ -24,6 +24,7 @@ function _prCacheWrite(){try{localStorage._prCache=JSON.stringify((st.principles
 function setPrView(v){_prView=v==='list'?'list':'cards';try{localStorage._prView=_prView;}catch(e){}renderPrinciplesPage();}
 
 function renderPrinciplesPage(){
+  _prCarRender();
   const box=document.getElementById('principlesPageContent');if(!box)return;
   if(!box._prBg){box._prBg=1;box.addEventListener('click',_prBg);box.addEventListener('dblclick',_prBg);}
   _prCacheWrite();
@@ -306,3 +307,36 @@ document.addEventListener('keydown',e=>{
     const dir=(k==='ArrowLeft'||k==='ArrowUp'?-1:1)*(horiz?1:(_prView==='cards'?c:1));
     if(!horiz||_prView==='cards'||true)_prArrow(e,dir);}
 },true);
+
+
+// ── Overview carousel: starred principles, one at a time, ‹ › to browse; auto-advances; hover = notes ──
+let _prCarI=-1,_prCarT=null,_prCarPaused=false;
+function _prCarList(){return _prSorted().filter(p=>p.focus);}
+function _prCarRender(dir){
+  const box=document.getElementById('prCar'),txt=document.getElementById('prCarTxt');if(!box||!txt)return;
+  const f=_prCarList();
+  if(!f.length){box.style.display='none';return;}
+  box.style.display='';
+  if(_prCarI<0)_prCarI=Math.floor(Date.now()/86400000)%f.length;
+  _prCarI=((_prCarI%f.length)+f.length)%f.length;
+  const p=f[_prCarI];
+  txt.innerHTML=`<div class="pr-title">${_prHl(p.title)}</div>${p.subtitle?`<div class="pr-sub">${_prHl(p.subtitle)}</div>`:''}`;
+  txt.dataset.id=p.id;
+  box.classList.toggle('single',f.length<2);
+  if(dir){txt.classList.remove('slide-l','slide-r');void txt.offsetWidth;txt.classList.add(dir>0?'slide-l':'slide-r');}
+  clearInterval(_prCarT);if(f.length>1)_prCarT=setInterval(()=>{if(!_prCarPaused&&document.getElementById('prCar')&&!document.hidden)_prCarGo(1,1);},20000);
+}
+function _prCarGo(d){_prCarI+=d;_prCarRender(d);_prHideTip(1);}
+function _prCarHover(on){
+  _prCarPaused=!!on;
+  if(!on){_prHideTip();return;}
+  const txt=document.getElementById('prCarTxt'),p=(st.principles||[]).find(x=>String(x.id)===txt.dataset.id);
+  if(!p||!p.notes)return;
+  clearTimeout(_prTipT);
+  const n=_prTipEl('prTipN','pr-tip-notes');
+  n.innerHTML=`<div class="pr-title">${_prHl(p.title)}</div><div class="pr-notes">${_prNotesHtml(p.notes)}</div>`;
+  n.style.display='block';
+  const r=txt.getBoundingClientRect(),w=n.offsetWidth,hh=n.offsetHeight;
+  n.style.left=Math.max(8,Math.min(innerWidth-w-8,r.left))+'px';
+  n.style.top=Math.max(8,r.top-hh-8)+'px';
+}

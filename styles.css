@@ -2657,3 +2657,18 @@ body.dark .ov-dock .dk:hover{background:color-mix(in srgb,var(--c) 22%,rgba(255,
 #page-overview #ovTitle,#page-overview .row1-right-top .ch .ct,#page-overview .wkc-lbl,#page-overview #wrRecWkLbl a.wr-lbl-btn{font-family:inherit!important;font-size:var(--ov-h-fs)!important;font-weight:700!important;line-height:16px!important;letter-spacing:-.1px!important;color:var(--text)!important;text-transform:none!important;padding:0!important;margin:0;background:none!important;border:0!important;box-shadow:none!important;height:auto}
 #page-overview #wrRecWkLbl{font-size:var(--ov-h-fs)!important;line-height:16px}
 #page-overview .tod-tb-header .btn-ghost,#page-overview .ch-prog .btn-ghost,#page-overview .wkc-nav .btn-ghost{font-size:11px;font-weight:500;line-height:16px}
+/* Overview reminder carousel — soft warm-grey strip under the Today list */
+.pr-car{display:flex;align-items:center;gap:4px;margin:6px 12px 8px;padding:6px 4px;border-radius:12px;background:rgba(140,123,110,.09);flex-shrink:0;min-height:44px}
+.pr-car-txt{flex:1;min-width:0;text-align:center;cursor:pointer;overflow:hidden;line-height:1.35}
+.pr-car-txt .pr-title{font-size:12px;font-weight:700;color:var(--text);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr-car-txt .pr-sub{font-size:11px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pr-car-nav{border:none;background:transparent;color:var(--muted);font:400 18px/1 inherit;width:24px;height:30px;border-radius:8px;cursor:pointer;flex-shrink:0;padding:0;opacity:.55;transition:opacity .15s,background .15s}
+.pr-car-nav:hover{opacity:1;background:rgba(140,123,110,.14)}
+.pr-car.single .pr-car-nav{visibility:hidden}
+.pr-car-txt.slide-l{animation:prSlL .22s ease}.pr-car-txt.slide-r{animation:prSlR .22s ease}
+@keyframes prSlL{from{opacity:0;transform:translateX(14px)}to{opacity:1;transform:none}}
+@keyframes prSlR{from{opacity:0;transform:translateX(-14px)}to{opacity:1;transform:none}}
+body.dark .pr-car{background:rgba(255,255,255,.06)}
+/* smaller header titles everywhere on Overview */
+#page-overview{--ov-h-fs:11px}
+#page-overview .tod-tb-header .btn-ghost,#page-overview .ch-prog .btn-ghost,#page-overview .wkc-nav .btn-ghost{font-size:10px}

@@ -16,14 +16,14 @@
 <link rel="stylesheet" href="fonts/dmsans.css?v=1">
 <title>Sam's Dashboard</title>
 <script>
-window._BUILD='20261224j';var BUILD=window._BUILD;
+window._BUILD='20261224l';var BUILD=window._BUILD;
 if(sessionStorage._mReloaded===BUILD);else{
   fetch('/version.json?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
     if(d.v&&d.v!==BUILD){sessionStorage._mReloaded=d.v;location.reload();}
   }).catch(function(){});
 }
 </script>
-<link rel="stylesheet" href="styles.css?v=20261224j">
+<link rel="stylesheet" href="styles.css?v=20261224l">
 <script>(function(){try{var s=JSON.parse(localStorage.getItem('samdash_v7')||'{}');var d=document.documentElement;var isDk=!!(s.cfg&&s.cfg.dark);if(isDk)d.classList.add('init-dark');
   /* Body colors mirrored from THEMES[key].body in features.js (~line 7850) — duplicated here
      since this runs before features.js loads, purely so the native title bar / PWA chrome
@@ -185,7 +185,6 @@ if(sessionStorage._mReloaded===BUILD);else{
           <text id="_donutFrac" x="28" y="32.5" text-anchor="middle" style="font-family:DM Sans,sans-serif"></text>
         </svg>
       </div>
-        <a class="tod-rem" id="prQL" href="#principles" onclick="event.preventDefault();_prHideTip(1);showPage('principles')" onmouseenter="_prShowTip(this)" onmouseleave="_prHideTip()"><span class="ql-icon"><svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg></span><span>Reminders</span></a>
       </div>
       </div><!-- tod-list-row -->
       <div class="tod-bottom-row">
@@ -208,6 +207,11 @@ if(sessionStorage._mReloaded===BUILD);else{
       <div class="tb-sum" id="tbSum"></div>
       </div><!-- tb-section -->
       </div><!-- tod-tb-body -->
+      <div id="prCar" class="pr-car" style="display:none">
+        <button class="pr-car-nav" onclick="_prCarGo(-1)" aria-label="Previous principle">‹</button>
+        <div class="pr-car-txt" id="prCarTxt" onclick="showPage('principles')" onmouseenter="_prCarHover(1)" onmouseleave="_prCarHover(0)"></div>
+        <button class="pr-car-nav" onclick="_prCarGo(1)" aria-label="Next principle">›</button>
+      </div>
     </div><!-- combined card -->
     </div><!-- overview-left -->
     <div class="row1-right-panel">
@@ -1078,13 +1082,13 @@ if(sessionStorage._mReloaded===BUILD);else{
 </div>
 
 <script src="supabase.min.js?v=2110"></script>
-<script src="core.js?v=20261224j"></script>
-<script src="overview.js?v=20261224j"></script>
-<script src="features.js?v=20261224j"></script>
-<script src="principles.js?v=20261224j"></script>
+<script src="core.js?v=20261224l"></script>
+<script src="overview.js?v=20261224l"></script>
+<script src="features.js?v=20261224l"></script>
+<script src="principles.js?v=20261224l"></script>
 <script src="pup-skills.js?v=20260608b"></script>
 <script src="videos.js?v=20260922a"></script>
-<script src="notebook.js?v=20261224j"></script>
+<script src="notebook.js?v=20261224l"></script>
 
 <!-- iPad touch layer — OPT-IN ONLY. Loads nothing unless the URL has ?ipadtest=1.
      Normal laptop/iPad use is completely unaffected. Remove this block to fully disable. -->
