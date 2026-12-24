@@ -2650,3 +2650,7 @@ body.dark .ov-dock .dk:hover{background:color-mix(in srgb,var(--c) 22%,rgba(255,
 .row1-right-top .ch{position:relative}
 .row1-right-top .ch .ct{position:absolute;left:50%;transform:translateX(-50%);flex:none;white-space:nowrap}
 .row1-right-top .ch .btn-plus:first-of-type{margin-left:auto}
+
+/* dock icons: one size, one stroke, full opacity (Pups fallback svg was 55%, Principles used 2px) */
+.ov-dock .dk svg{width:18px;height:18px;stroke-width:1.6;opacity:1!important}
+.ov-dock .dk svg *{stroke-width:inherit}
