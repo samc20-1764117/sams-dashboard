@@ -327,7 +327,7 @@ function _prCarRender(dir){
   txt.dataset.id=p.id;
   box.classList.toggle('single',f.length<2);
   if(dir){txt.classList.remove('slide-l','slide-r');void txt.offsetWidth;txt.classList.add(dir>0?'slide-l':'slide-r');}
-  clearInterval(_prCarT);if(f.length>1)_prCarT=setInterval(()=>{if(!_prCarPaused&&document.getElementById('prCar')&&!document.hidden)_prCarGo(1,1);},20000);
+  clearInterval(_prCarT);   // no auto-advance: it stays on the principle you last picked with the arrows
 }
 function _prCarGo(d){_prCarI+=d;_prCarRender(d);_prHideTip(1);}
 function _prCarHover(on){
