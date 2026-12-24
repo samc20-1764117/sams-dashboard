@@ -2704,3 +2704,5 @@ a.wr-lbl-btn{font-weight:600!important;font-size:10px!important;color:var(--mute
 
 /* Weekly Reset rows: cadence badge (and hover ✕) right edge matches the Shopping store labels — 13px from card edge */
 #recList .wr-cad-badge,#recList .ti > .delbtn{right:6px!important}
+
+#wrRecWkLbl + .btn-plus{margin-left:0}

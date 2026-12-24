@@ -16,14 +16,14 @@
 <link rel="stylesheet" href="fonts/dmsans.css?v=1">
 <title>Sam's Dashboard</title>
 <script>
-window._BUILD='20261225g';var BUILD=window._BUILD;
+window._BUILD='20261225h';var BUILD=window._BUILD;
 if(sessionStorage._mReloaded===BUILD);else{
   fetch('/version.json?_='+Date.now(),{cache:'no-store'}).then(function(r){return r.json()}).then(function(d){
     if(d.v&&d.v!==BUILD){sessionStorage._mReloaded=d.v;location.reload();}
   }).catch(function(){});
 }
 </script>
-<link rel="stylesheet" href="styles.css?v=20261225g">
+<link rel="stylesheet" href="styles.css?v=20261225h">
 <script>(function(){try{var s=JSON.parse(localStorage.getItem('samdash_v7')||'{}');var d=document.documentElement;var isDk=!!(s.cfg&&s.cfg.dark);if(isDk)d.classList.add('init-dark');
   /* Body colors mirrored from THEMES[key].body in features.js (~line 7850) — duplicated here
      since this runs before features.js loads, purely so the native title bar / PWA chrome
@@ -223,11 +223,10 @@ if(sessionStorage._mReloaded===BUILD);else{
       <div class="ch-prog" style="display:grid;grid-template-columns:1fr auto 1fr">
         <div style="display:flex;align-items:center;gap:6px">
           <button class="btn btn-ghost btn-xs" onclick="shiftWrRec(-1)">←</button>
-          <button class="btn btn-ghost btn-xs" onclick="openRecMoModal()" style="white-space:nowrap">Month</button>
+          <button class="btn-plus" onclick="openWrRuleAddModal()" title="Add Weekly Reset item">+</button>
         </div>
         <div style="display:flex;align-items:center;justify-content:center;gap:2px">
           <span id="wrRecWkLbl" style="display:flex;align-items:center;font-size:10px;font-weight:700;color:var(--text)"></span>
-          <button class="btn-plus" onclick="openWrRuleAddModal()" title="Add Weekly Reset item">+</button>
         </div>
         <div style="display:flex;align-items:center;justify-content:flex-end;gap:6px">
           <button class="btn btn-ghost btn-xs" onclick="goThisWk()" style="white-space:nowrap">This Week</button>
@@ -1084,13 +1083,13 @@ if(sessionStorage._mReloaded===BUILD);else{
 </div>
 
 <script src="supabase.min.js?v=2110"></script>
-<script src="core.js?v=20261225g"></script>
-<script src="overview.js?v=20261225g"></script>
-<script src="features.js?v=20261225g"></script>
-<script src="principles.js?v=20261225g"></script>
+<script src="core.js?v=20261225h"></script>
+<script src="overview.js?v=20261225h"></script>
+<script src="features.js?v=20261225h"></script>
+<script src="principles.js?v=20261225h"></script>
 <script src="pup-skills.js?v=20260608b"></script>
 <script src="videos.js?v=20260922a"></script>
-<script src="notebook.js?v=20261225g"></script>
+<script src="notebook.js?v=20261225h"></script>
 
 <!-- iPad touch layer — OPT-IN ONLY. Loads nothing unless the URL has ?ipadtest=1.
      Normal laptop/iPad use is completely unaffected. Remove this block to fully disable. -->
